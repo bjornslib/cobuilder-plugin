@@ -1,0 +1,18 @@
+feature: durable-native-leverage
+test_command: "cd priority-dev && npm test --workspace=priority-dev-durable-host"
+thresholds:
+  accept: 0.90
+  investigate: 0.70
+max_attempts: 3
+slices:
+  - {id: 1, name: "D1 Durable wakeup, onWake, and one-shot timers", weight: 0.35}
+  - {id: 2, name: "D1 Durable recurring tasks and event-driven outbox", weight: 0.30}
+  - {id: 3, name: "D1 Crash-safe approval gates via beforeTool hooks and api.memo", weight: 0.35}
+  - {id: 4, name: "D2 Official Durable read APIs replace SQLite table scraping", weight: 0.40}
+  - {id: 5, name: "D2 Conversation-scoped docs, rewindable forks, and Board decoupling", weight: 0.35}
+  - {id: 6, name: "D2 Native UsageDoc and DURABLE_TELEMETRY_SCHEMA wiring", weight: 0.25}
+  - {id: 7, name: "D3 Push-driven web gateway via ConversationView watches and observeCommits", weight: 0.35}
+  - {id: 8, name: "D3 Chord host and remote contracts", weight: 0.35}
+  - {id: 9, name: "D3 Multi-client sync, live streaming, and whenBusy steer co-steering", weight: 0.30}
+  - {id: 10, name: "D4 Dynamic section prompts and wrapTool tool composition", weight: 0.50}
+  - {id: 11, name: "D4 Upgrade readiness harness and compatibility suite", weight: 0.50}

@@ -1,0 +1,35 @@
+sequenceDiagram
+    autonumber
+    participant C1 as Browser Client
+    participant C2 as Telegram / CLI Client
+    participant GW as Chord & SSE Gateway (D3)
+    participant D as pi-durable Runtime (D1/D2/D4)
+    participant G as ToolTask beforeTool Hook (D1)
+    participant S as Background Task (sleepUntil / onWake)
+    participant L as CodingHarnessAdapter (bwrap)
+
+    Note over GW,D: Official read APIs only; zero direct SQLite table queries
+
+    D->>D: Render dynamic section(...) prompt & wrapTool(...) extensions (D4)
+    C1->>GW: Open WebSocket (webSocketLink + Principal auth)
+    GW->>D: conversation.watch() + harness.observeCommits()
+    D-->>GW: Initial ConversationView snapshot + UsageDoc spend
+    GW-->>C1: Chord replica state (no HTTP polling)
+
+    C2->>GW: Submit input (whenBusy: "steer")
+    GW->>D: conversation.submit({ type: "input", whenBusy: "steer" })
+    D->>G: ToolTask enters beforeTool (start_team_lead / board_post / steer)
+    G->>D: api.memo(key) + return { sleep: { signals } }
+    Note over D,G: SIGKILL here leaves parked checkpoint intact in SQLite
+    D-->>GW: Commit event -> attention item pushed via Chord/SSE
+    GW-->>C1: Live attention card appears immediately
+
+    C1->>GW: Allow press
+    GW->>D: Signal parked ToolTask once
+    G->>D: Re-enter beforeTool, verify api.memo, allow execution
+    D->>L: Start or steer team lead in bwrap sandbox
+    D-->>S: onWake notifies keep_awake & recurring background tasks
+
+    S->>D: sleepUntil(nextDue) wakes silent_watch / report_delivery / recovery
+    D-->>GW: UsageDoc + DURABLE_TELEMETRY_SCHEMA trace emitted
+    GW-->>C1: Live assistant stream + updated cost pushed to all clients

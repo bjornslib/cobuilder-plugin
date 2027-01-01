@@ -1,0 +1,58 @@
+{
+  "stage": "design",
+  "verdict": "concerns",
+  "risk_tier": "medium",
+  "regret_risk": "Refactoring task gates and store scopes touches crash-recovery paths. If beforeTool or api.memo skips an idempotency key, a host kill during a start or post could repeat an action.",
+  "summary": "The design replaces hand-rolled timers, SQLite table scraping, private Board doc mirrors, HTTP polling, and manual tool or prompt wrappers with native pi-durable and chord APIs across four vertical epics. Existing UI screens and CodingHarnessAdapter sandboxes remain unchanged.",
+  "sensible": "Yes. Every replacement uses APIs verified present in @earendil-works/pi-durable@1.8.0 and @earendil-works/chord@1.8.0 without inventing new stores or transports.",
+  "maintainability": "Improves long-term maintainability significantly by deleting waiting_work_report SQLite replay code, seven manual timer loops, and private Board doc schemas.",
+  "pattern": "Native Durable runtime adoption: defineTask phase machines, beforeTool gate hooks, official read views, UsageDoc/telemetry, Chord contracts, and section/wrapTool composition.",
+  "constraint_introduced": "Production modules in priority-dev/hosts/durable must not open Durable internal SQLite tables or define private howaboua.agents.board.* schemas.",
+  "findings": [
+    {
+      "kind": "prediction",
+      "id": "F1",
+      "severity": "high",
+      "title": "beforeTool re-runs the call phase on every wake or registry change",
+      "detail": "In pi-durable ToolTask, a parked call re-enters beforeTool whenever a signal arrives or the registry reloads. Without api.memo and durable intent records, an external side effect or duplicate attention item could fire.",
+      "cites": "node_modules/@earendil-works/pi-durable/dist/harness/types.d.ts, tool.d.ts",
+      "mitigation": "Gate side effects with api.memo and transactional state transitions inside slice 3, tested with SIGKILL mid-park and repeated wake signals."
+    },
+    {
+      "kind": "prediction",
+      "id": "F2",
+      "severity": "high",
+      "title": "Co-steering with whenBusy steer could weaken Epic E1 engineerGrant checks",
+      "detail": "If a second client steers an active run with whenBusy steer, a turn that began from a stop or board notice could gain new inputs mid-run.",
+      "cites": "priority-dev/hosts/durable/secret_sharing/engineer_grant.ts",
+      "mitigation": "Verify engineerGrant inspects every input of the run and never widens grants from mid-run steers unless the input itself is an authenticated engineer entry."
+    },
+    {
+      "kind": "prediction",
+      "id": "F3",
+      "severity": "medium",
+      "title": "Board 0.13.0 lacks a public member-address query equivalent to BoardMembers",
+      "detail": "seat.ts:95-101 defines BoardMembers for howaboua.agents.board.members because @howaboua/pi-durable-board@0.13.0 does not export it.",
+      "cites": "priority-dev/hosts/durable/team_lead_board/seat.ts:95-101",
+      "mitigation": "Store the seat address inside the host-owned Seats doc at enrolment time in slice 5, removing the private Board doc dependency completely."
+    },
+    {
+      "kind": "prediction",
+      "id": "F4",
+      "severity": "medium",
+      "title": "Background tasks must not block studio idle shutdown in keep_awake",
+      "detail": "Moving intervals to background tasks changes when Harness.wake() reports active work versus sleeping until a future timestamp.",
+      "cites": "priority-dev/hosts/durable/keep_awake/keep_awake.ts, node_modules/@earendil-works/pi-durable/dist/harness/scheduler.d.ts",
+      "mitigation": "Distinguish periodic background maintenance tasks (report_delivery, keep_awake) from active orchestration work in onWake and mustStayAwake."
+    },
+    {
+      "kind": "prediction",
+      "id": "F5",
+      "severity": "low",
+      "title": "Existing SQLite stores contain scope session docs before upgrade",
+      "detail": "Switching docs from scope session to scope conversation requires fallback reads or startup adoption for pre-migration stores.",
+      "cites": "priority-dev/hosts/durable/attention_notification/escalation_watch.ts",
+      "mitigation": "Include clean startup adoption for existing session-scoped records in slice 5 and test against snapshot fixtures in slice 11."
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "name": "harness-profiles-and-providers",
+  "title": "Saved reproducible harness profiles and unified four-provider authentication",
+  "adr": "ADR-0068",
+  "adrs": [
+    "ADR-0058",
+    "ADR-0060",
+    "ADR-0062",
+    "ADR-0068"
+  ],
+  "created": "2027-01-01",
+  "stage": "proposed",
+  "outcome": "One versioned zero-secret profile reproduces the Pi harness setup across machines, and one provider registry authenticates OpenRouter, GitHub Copilot, Anthropic 1P, and AWS Bedrock cleanly across host, stop reader, and sandboxed team leads.",
+  "done_when": [
+    "A tracked Pi profile template holds pinned packages, $VAR model refs, claude-plugins.json, claude-sdk.json, mcp.json, and npm/package-lock.json, and passes zero-secret validation.",
+    "One hydration command reproduces node_modules, extensions, and plugins on a clean studio or laptop with zero manual edits.",
+    "The profile adapter exports the Pi layout for team leads and produces valid OMP and Claude Code profile manifests behind coding_harness/.",
+    "One provider registry replaces the hardcoded 3-provider branches across all five host files and fixes the host.sh and secret_redaction.ts key omissions.",
+    "An OpenRouter team lead receives its key via fd 3 without env leakage, and the Claude Code mapping emits the three OpenRouter compatibility variables.",
+    "Headless GitHub Copilot device login stores and refreshes tokens in auth.json, drives the orchestrator via pi-ai, and passes credentials via fd 3 into bwrap.",
+    "An Anthropic 1P team lead runs through pi-claude-subscription with read-only claude CLI bind, per-job CLAUDE_CONFIG_DIR, and fd-3 CLAUDE_CODE_OAUTH_TOKEN hidden from agent bash.",
+    "An AWS Bedrock orchestrator, stop reader, and sandboxed team lead run using AWS_BEARER_TOKEN_BEDROCK or AWS_PROFILE plus AWS_REGION with all AWS secrets redacted.",
+    "Host-side AWS SSO detection catches expired credentials and triggers headless device-code re-auth without committing ~/.aws/sso/cache.",
+    "priority.yaml and checkModel validate models across all four provider auth kinds with parity tests for Pi, OMP, and Claude Code targets."
+  ],
+  "abort_if": [
+    "Any token, auth.json, .credentials.json, or AWS SSO cache file enters the saved profile directory or git history.",
+    "A team lead bash subprocess inside bwrap can read a provider API key, OAuth token, or AWS secret from its environment.",
+    "Pi-specific flags or config filenames leak outside coding_harness/pi/ and harness_profiles/pi/.",
+    "Adding a fourth provider leaves OpenRouter, NVIDIA, or Ollama orchestrators or stop readers broken."
+  ],
+  "min_work": {
+    "derived_from": "ADR-0058, ADR-0060, ADR-0062, pi-claude-subscription v0.2.5, pi-claude-marketplace v0.24.0, and the five hardcoded provider sites in openrig-borrowings",
+    "alternatives_explored": 4,
+    "boundary_rules_checked": true,
+    "challenge_stage_run": false,
+    "draft_review_run": false,
+    "note": "Grounded in the live openrig-borrowings worktree files and local Pi plugin versions. Implementation and live studio verification wait for gate approval."
+  },
+  "limits": {
+    "warn_after_rounds": 3,
+    "cutoff_rounds": 6
+  },
+  "epics": [
+    {
+      "id": "H1",
+      "slug": "saved-reproducible-harness-profile",
+      "outcome": "A zero-secret version-controlled Pi profile hydrates deterministically on any host and defines clean adapter boundaries for OMP and Claude Code."
+    },
+    {
+      "id": "H2",
+      "slug": "unified-provider-registry-and-api-oauth-auth",
+      "outcome": "One provider registry replaces the five hardcoded provider sites, closes existing key-list gaps, and supports OpenRouter and GitHub Copilot across host and sandbox."
+    },
+    {
+      "id": "H3",
+      "slug": "anthropic-sdk-bedrock-sso-and-portability",
+      "outcome": "Anthropic 1P Pro/Max via pi-claude-subscription and Anthropic 3P via AWS Bedrock and SSO run cleanly in bwrap with host SSO refresh and cross-harness parity."
+    }
+  ],
+  "supersedes": null,
+  "rounds": [
+    {
+      "n": 1,
+      "changed": true,
+      "feedback_class": "material"
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "intent": {
+    "tagline": "Replace host plumbing with the Durable and Chord runtime already installed.",
+    "narration": "Move host schedulers, approval gates, state reads, live page updates, and tool composition onto native pi-durable and chord primitives so crashes recover cleanly and package upgrades stop breaking."
+  },
+  "problem_solution": {
+    "problem": "The Durable host reimplements timers, SQLite reads, HTTP polling, and prompt splices around pi-durable and leaves chord unused, making restarts fragile and package upgrades risky.",
+    "solution": "Four epics migrate schedulers and gates to defineTask and beforeTool, replace SQLite scraping and private Board mirrors with official read APIs and UsageDoc telemetry, replace HTTP polling with ConversationView watches and Chord contracts, and convert prompt and tool wrappers to section and wrapTool.",
+    "narration": "Every slice keeps existing user workflows and team lead sandbox boundaries intact while deleting hand-rolled infrastructure.",
+    "beats": [
+      {
+        "kind": "background",
+        "text": "The host pins pi-durable 1.8.0, chord 1.8.0, and pi-durable-board 0.13.0, yet only two tasks use defineTask while seven timer loops and one 250ms interval poller run outside Durable."
+      },
+      {
+        "kind": "discovery",
+        "text": "waiting_work_report.ts opens Durable SQLite tables directly and replays chord deltas for six production callers, while seat.ts mirrors Board private doc howaboua.agents.board.members."
+      },
+      {
+        "kind": "discovery",
+        "text": "All 26 custom defineDoc stores use scope session with checkpoints disabled, and UsageDoc plus DURABLE_TELEMETRY_SCHEMA are never wired."
+      },
+      {
+        "kind": "turn",
+        "text": "Epic D1 moves timers, outbox polling, keep_awake, and approval gates onto defineTask, sleepUntil, onWake, observeCommits, and beforeTool."
+      },
+      {
+        "kind": "turn",
+        "text": "Epic D2 replaces SQLite table reads and private Board mirrors with snapshot, scanDocuments, session.entries, conversation-scoped docs, UsageDoc, and telemetry."
+      },
+      {
+        "kind": "turn",
+        "text": "Epic D3 replaces /api/state HTTP polling with ConversationView push and Chord remote/local WebSocket contracts for multi-client co-steering."
+      },
+      {
+        "kind": "turn",
+        "text": "Epic D4 switches prompt splices and tool spreads to section and wrapTool and adds an upgrade-readiness compatibility suite."
+      }
+    ],
+    "alternatives": [
+      {
+        "option": "Keep custom Node timers behind one local scheduler class",
+        "rejected_because": "Durable already persists task phases, sleepUntil deadlines, and onWake signals across kills."
+      },
+      {
+        "option": "Keep waiting_work_report SQLite queries with schema version checks",
+        "rejected_because": "Any Durable storage schema change still breaks production callers."
+      },
+      {
+        "option": "Add custom WebSocket JSON frames instead of Chord",
+        "rejected_because": "Chord already ships typed contracts, derives, Principal auth, and webSocketLink."
+      },
+      {
+        "option": "Move team leads into Durable conversations",
+        "rejected_because": "Team leads require bwrap isolation behind CodingHarnessAdapter."
+      }
+    ]
+  },
+  "architecture": {
+    "narration": "The host remains one Node process backed by one Durable store and CodingHarnessAdapter sandboxes, while replacing side-channel timers, SQLite queries, and HTTP polling with native runtime primitives.",
+    "beats": [
+      {
+        "kind": "turn",
+        "text": "One-shot waits in process_exit, board_wake, and provider_recovery become defineTask phase machines using runtime.sleepUntil."
+      },
+      {
+        "kind": "turn",
+        "text": "Recurring watches in digest_runner, silent_watch, report_delivery, and keep_awake run as background tasks driven by sleepUntil and Harness onWake."
+      },
+      {
+        "kind": "turn",
+        "text": "telegram_outbox drops its 250ms setInterval poller and wakes immediately on harness.observeCommits."
+      },
+      {
+        "kind": "turn",
+        "text": "start_team_lead, board_post, and steer_team_lead enforce gates inside hook(ToolTask, { beforeTool }) with api.memo idempotency."
+      },
+      {
+        "kind": "turn",
+        "text": "waiting_work_report and its six callers switch to harness.snapshot, tx.scanDocuments, session.entries, and ConversationView, banning production node:sqlite reads on Durable tables."
+      },
+      {
+        "kind": "turn",
+        "text": "Per-conversation stores adopt scope conversation with rewindable history and asOf forks, and seat.ts drops the BoardMembers private doc mirror."
+      },
+      {
+        "kind": "turn",
+        "text": "UsageDoc and DURABLE_TELEMETRY_SCHEMA expose orchestrator spend and content-free phase traces."
+      },
+      {
+        "kind": "turn",
+        "text": "web_gateway streams SSE diffs from session.watch and observeCommits first, then mounts Chord remote/local contracts over webSocketLink with Principal auth and whenBusy steer."
+      },
+      {
+        "kind": "turn",
+        "text": "oversight_host uses section and wrapTool, and an upgrade-readiness test suite guards every public boundary."
+      }
+    ]
+  }
+}

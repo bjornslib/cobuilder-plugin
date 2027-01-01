@@ -1,0 +1,36 @@
+C4Container
+    title durable-native-leverage (proposed) - native pi-durable tasks, official reads, Chord sync, and extension composition
+
+    Person(eng, "Engineer", "Browser, CLI, and Telegram")
+    System_Ext(tg, "Telegram Bot API", "Chat updates and /allow")
+
+    Container_Boundary(host, "One Durable host process, one SQLite store") {
+        Container(durable, "@earendil-works/pi-durable", "Tasks, Docs, Watches, Telemetry", "defineTask, sleepUntil, onWake, ToolTask, UsageDoc, ConversationView")
+        Container(board, "@howaboua/pi-durable-board", "Public Board API", "board.extension, readSavedThreads, no private mirror")
+        Container(chord, "@earendil-works/chord", "Contracts and Sync", "remote/local contracts, self.derive, webSocketLink, Principal")
+
+        Container(sched, "Host Task Schedulers & Outbox", "TypeScript (D1)", "process_exit, board_wake, provider_recovery, digest, silent, report, keep_awake, telegram_outbox")
+        Container(gates, "Approval Gate Hooks", "TypeScript (D1)", "hook(ToolTask, beforeTool) + api.memo for HeldStart, HeldPost, steer")
+        Container(reads, "Official Read & Telemetry Layer", "TypeScript (D2)", "snapshot, scanDocuments, session.entries, UsageDoc, DURABLE_TELEMETRY_SCHEMA")
+        Container(gw, "Web, SSE & Chord Gateway", "TypeScript (D3)", "SSE watch stream + WebSocket Chord host + whenBusy steer")
+        Container(comp, "Host Extensions & Prompt", "TypeScript (D4)", "section(...) dynamic prompt, wrapTool(...) board and byName wrappers")
+    }
+
+    Container_Boundary(sandbox, "Team lead sandboxes (unchanged)") {
+        Container(adapter, "CodingHarnessAdapter", "pi --mode rpc in bwrap", "Team lead isolation preserved")
+    }
+
+    Rel(eng, gw, "SSE / WebSocket / HTTP")
+    Rel(eng, tg, "Replies, /allow")
+    Rel(sched, tg, "Commit-driven send")
+    Rel(gw, chord, "Mounts contracts")
+    Rel(chord, durable, "Watches ConversationView")
+    Rel(gw, durable, "Submits input (whenBusy: steer)")
+    Rel(sched, durable, "sleepUntil, background tasks, onWake, observeCommits")
+    Rel(gates, durable, "beforeTool park + api.memo")
+    Rel(reads, durable, "snapshot, scanDocuments, UsageDoc, telemetry")
+    Rel(comp, durable, "section, wrapTool")
+    Rel(comp, board, "Public board API")
+    Rel(durable, adapter, "Drives team leads")
+
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")

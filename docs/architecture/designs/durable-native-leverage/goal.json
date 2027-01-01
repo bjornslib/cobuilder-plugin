@@ -1,0 +1,70 @@
+{
+  "name": "durable-native-leverage",
+  "title": "Leverage native pi-durable tasks, official read APIs, watches, Chord multiplayer, and extension composition",
+  "adr": "ADR-0069",
+  "adrs": [
+    "ADR-0054",
+    "ADR-0056",
+    "ADR-0059",
+    "ADR-0061",
+    "ADR-0067"
+  ],
+  "created": "2027-01-01",
+  "stage": "proposed",
+  "outcome": "The Durable host replaces custom timers, SQLite table scraping, private Board mirrors, HTTP polling, and manual prompt or tool wrappers with native pi-durable and chord primitives. Kills lose zero scheduled wakes or approval gates, the web page and Telegram receive push updates, and the host upgrades cleanly past pi-durable 1.8.0 and pi-durable-board 0.13.0.",
+  "done_when": [
+    "All seven Node timer schedulers and the 250ms telegram_outbox poller run as native defineTask phase machines, sleepUntil waits, onWake hooks, or observeCommits listeners.",
+    "SIGKILL mid-sleep or mid-gate recovery resumes every scheduled wait and parked approval without duplicate starts, posts, or steers.",
+    "Approval gates for start_team_lead, board_post, and steer_team_lead park through hook(ToolTask, { beforeTool }) with api.memo idempotency.",
+    "Zero production callers open Durable internal SQLite tables or replay chord deltas manually via waiting_work_report.",
+    "seat.ts uses no private howaboua.agents.board.members document mirror.",
+    "Per-conversation state uses scope conversation with rewindable or asOf fork rules where forks apply.",
+    "UsageDoc reports orchestrator token and cost spend, and DURABLE_TELEMETRY_SCHEMA emits content-free phase and submission traces.",
+    "The web page receives live incremental updates via ConversationView watches and observeCommits without HTTP setTimeout polling.",
+    "Browser, Telegram, and CLI clients share live streaming and whenBusy steer co-steering through Chord remote/local contracts and Principal auth.",
+    "oversight_host prompt composition uses section(...) and tool wrappers use wrapTool(...), while team leads remain isolated behind CodingHarnessAdapter.",
+    "An automated upgrade-readiness suite proves no production module depends on Durable SQLite schema internals or private Board docs."
+  ],
+  "abort_if": [
+    "Replacing beforeTool or task sleep breaks the Epic E1 engineerGrant security invariant or allows a double start on crash.",
+    "Multi-client co-steering with whenBusy steer allows an unauthorized principal or non-engineer input to grant secrets or repos.",
+    "Chord watch or SSE reconnection drops transcript entries or leaks unredacted vault secrets to clients.",
+    "Moving team leads out of CodingHarnessAdapter exposes host files or vault secrets to team lead sandboxes."
+  ],
+  "min_work": {
+    "derived_from": "Direct inspection of priority-dev/hosts/durable on 2027-01-01, @earendil-works/pi-durable@1.8.0, @earendil-works/chord@1.8.0, and @howaboua/pi-durable-board@0.13.0",
+    "alternatives_explored": 4,
+    "boundary_rules_checked": true,
+    "challenge_stage_run": false,
+    "draft_review_run": false,
+    "note": "Grounded directly in the installed package type definitions and production files in priority-dev/hosts/durable."
+  },
+  "limits": {
+    "warn_after_rounds": 3,
+    "cutoff_rounds": 6
+  },
+  "epics": [
+    {
+      "id": "D1",
+      "slug": "durable-tasks-and-approval-hooks",
+      "outcome": "Replace seven Node timer schedulers, the 250ms outbox poller, and ad-hoc approval state machines with defineTask, sleepUntil, background tasks, onWake, observeCommits, and ToolTask beforeTool hooks."
+    },
+    {
+      "id": "D2",
+      "slug": "official-read-model-and-telemetry",
+      "outcome": "Eliminate internal SQLite scraping and private Board doc mirrors in favor of official Durable read APIs, conversation-scoped rewindable docs, UsageDoc, and DURABLE_TELEMETRY_SCHEMA."
+    },
+    {
+      "id": "D3",
+      "slug": "live-watch-and-chord-multiplayer",
+      "outcome": "Replace full-snapshot HTTP polling with ConversationView watches, observeCommits SSE push, and Chord remote/local WebSocket contracts supporting multi-client sync and whenBusy steer co-steering."
+    },
+    {
+      "id": "D4",
+      "slug": "composition-and-upgrade-readiness",
+      "outcome": "Adopt section(...) and wrapTool(...) composition while preserving CodingHarnessAdapter isolation and validating clean upgrade readiness past Durable 1.8.0 and Board 0.13.0."
+    }
+  ],
+  "supersedes": null,
+  "rounds": []
+}

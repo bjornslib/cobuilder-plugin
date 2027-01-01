@@ -1,0 +1,88 @@
+{
+  "intent": {
+    "tagline": "Reproduce any harness profile cleanly, and log in once across four model providers.",
+    "narration": "A versioned zero-secret template rebuilds the Pi agent setup on any machine. One provider registry replaces hardcoded keys and supports OpenRouter, GitHub Copilot, Anthropic 1P Pro/Max, and AWS Bedrock SSO."
+  },
+  "problem_solution": {
+    "problem": "Pi packages, plugins, and extensions live as mutable state on each machine. Five host files hardcode openrouter, nvidia, and ollama, two files already miss keys, and teams cannot use Copilot, Anthropic 1P subscriptions, or AWS Bedrock SSO.",
+    "solution": "Layer A separates a zero-secret profile template from local credential state and hydrates it with npm ci and pi update. Layer B puts all four auth kinds behind one provider registry that injects credentials over fd 3 and refreshes expired AWS SSO sessions on the host.",
+    "narration": "Separating reproducible profile config from runtime credentials keeps git clean and sandboxes locked down.",
+    "beats": [
+      {
+        "kind": "background",
+        "text": "The durable host isolates team leads in bwrap and already delivers OPENROUTER, NVIDIA, and OLLAMA keys over file descriptor 3 into priority-board.ts."
+      },
+      {
+        "kind": "discovery",
+        "text": "Auditing the worktree showed five files hardcoding three providers, host.sh missing OLLAMA_API_KEY, and secret_redaction.ts missing NVIDIA_API_KEY."
+      },
+      {
+        "kind": "turn",
+        "text": "Local Pi already uses pi-claude-subscription v0.2.5 and pi-claude-marketplace v0.24.0, so the saved profile can pin both declaratively without inventing a plugin manager."
+      },
+      {
+        "kind": "turn",
+        "text": "Because Pi and OMP lack Claude Code's awsAuthRefresh, the host adds an explicit AWS SSO expiry check and headless device-code refresh flow."
+      }
+    ],
+    "alternatives": [
+      {
+        "option": "Commit ~/.pi/agent including auth.json",
+        "rejected_because": "Commits live secrets and session history to version control."
+      },
+      {
+        "option": "Keep adding provider branches to the five host files",
+        "rejected_because": "Drifting key lists already caused bugs in host.sh and secret_redaction.ts."
+      },
+      {
+        "option": "Pass OAuth and AWS tokens in sandbox env vars",
+        "rejected_because": "Any bash command run by an agent could read process environment variables."
+      },
+      {
+        "option": "Implement full OMP and Claude Code RPC hosts now",
+        "rejected_because": "Pi is the active RPC route today; adapter boundaries prepare OMP and Claude Code cleanly."
+      }
+    ]
+  },
+  "architecture": {
+    "narration": "Layer A manages a zero-secret profile template hydrated into an agent directory. Layer B centralizes four provider auth flows in provider_registry and pipes runtime secrets over fd 3.",
+    "beats": [
+      {
+        "kind": "turn",
+        "text": "A tracked profile directory holds settings.json, models.json ($VAR refs), claude-plugins.json, claude-sdk.json, mcp.json, extensions, skills, prompts, agents, themes, and npm/package-lock.json."
+      },
+      {
+        "kind": "turn",
+        "text": "Zero-secret checks block auth.json, sessions, *.local.json, .credentials.json, and ~/.aws/sso/cache from ever entering the template."
+      },
+      {
+        "kind": "turn",
+        "text": "Hydration runs npm ci, pi update --extensions, and marketplace reconciliation during on_start.sh and local bootstrap."
+      },
+      {
+        "kind": "turn",
+        "text": "A HarnessProfileAdapter boundary emits Pi files today and schema-valid OMP and Claude Code profile manifests next."
+      },
+      {
+        "kind": "turn",
+        "text": "provider_registry replaces hardcoded branches in orchestrator_model.ts, host_models.ts, team_lead_launch.sh, priority-board.ts, stop_reader_launch.ts, host.sh, and secret_redaction.ts."
+      },
+      {
+        "kind": "turn",
+        "text": "OpenRouter uses api_key over fd 3 and maps to ANTHROPIC_BASE_URL plus ANTHROPIC_AUTH_TOKEN for Claude Code parity."
+      },
+      {
+        "kind": "turn",
+        "text": "GitHub Copilot uses oauth_json with headless device flow, auto-refresh in host auth.json, pi-ai native orchestrator support, and fd-3 injection into bwrap."
+      },
+      {
+        "kind": "turn",
+        "text": "Anthropic 1P uses claude_sdk_token with read-only claude binary bind, writable per-job CLAUDE_CONFIG_DIR, and fd-3 CLAUDE_CODE_OAUTH_TOKEN passed to ClaudeSdkProvider childEnv."
+      },
+      {
+        "kind": "turn",
+        "text": "Anthropic 3P Bedrock supports AWS_BEARER_TOKEN_BEDROCK via fd 3 and AWS_PROFILE plus AWS_REGION with host-side SSO expiry detection and device-code refresh."
+      }
+    ]
+  }
+}

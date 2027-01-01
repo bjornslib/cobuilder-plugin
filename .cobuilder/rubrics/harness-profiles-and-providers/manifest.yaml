@@ -1,0 +1,17 @@
+feature: harness-profiles-and-providers
+test_command: "cd priority-dev && npm test --workspace=priority-dev-durable-host"
+thresholds:
+  accept: 0.90
+  investigate: 0.70
+max_attempts: 3
+slices:
+  - {id: 1, name: "H1 Profile manifest, zero-secret template, and gitignore guard", weight: 0.35}
+  - {id: 2, name: "H1 Deterministic profile hydration on host and studio", weight: 0.35, test_command: "cd priority-dev && npm test --workspace=priority-dev-durable-host && uv run pytest tests/tools -q"}
+  - {id: 3, name: "H1 Harness profile adapter port for Pi, OMP, and Claude Code", weight: 0.30}
+  - {id: 4, name: "H2 Single provider registry replacing five hardcoded files and two key gaps", weight: 0.40, test_command: "cd priority-dev && npm test --workspace=priority-dev-durable-host && uv run pytest tests/tools -q"}
+  - {id: 5, name: "H2 OpenRouter cross-harness key piping and Claude Code env mapping", weight: 0.30}
+  - {id: 6, name: "H2 GitHub Copilot OAuth device flow and sealed auth injection", weight: 0.30}
+  - {id: 7, name: "H3 Anthropic 1P Pro/Max via pi-claude-subscription in bwrap", weight: 0.30}
+  - {id: 8, name: "H3 Anthropic 3P AWS Bedrock with bearer token and AWS profile SSO", weight: 0.25}
+  - {id: 9, name: "H3 Host-side AWS SSO credential export, expiry detection, and device-code re-auth", weight: 0.25}
+  - {id: 10, name: "H3 End-to-end four-provider matrix check, config validation, and OMP/Claude Code parity", weight: 0.20}

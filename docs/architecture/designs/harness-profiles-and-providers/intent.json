@@ -1,0 +1,52 @@
+{
+  "captured": "2027-01-01",
+  "source": "design",
+  "design_name": "harness-profiles-and-providers",
+  "authorship": "agent-generated",
+  "problem": "Pi harness extensions, plugins, and packages drift across machines because no versioned profile exists. Five host files hardcode openrouter, nvidia, and ollama, while host.sh misses OLLAMA_API_KEY and secret_redaction.ts misses NVIDIA_API_KEY. Engineers cannot use GitHub Copilot, Anthropic 1P Pro/Max subscriptions, or AWS Bedrock SSO.",
+  "why_now": "Local Pi already relies on pi-claude-subscription v0.2.5 and pi-claude-marketplace v0.24.0, and the openrig-borrowings worktree already isolates leads in bwrap over fd 3. Unifying profiles and four-provider auth now avoids further provider drift across host, stop reader, and sandbox launch.",
+  "approach": "Layer A stores a zero-secret profile template with pinned packages, $VAR model refs, claude-plugins.json, claude-sdk.json, mcp.json, and npm lockfiles hydrated via npm ci and pi update --extensions, behind a HarnessProfileAdapter port for Pi first and OMP and Claude Code next. Layer B replaces all five hardcoded provider sites with one provider_registry module handling api_key, oauth_json, claude_sdk_token, and aws_bedrock_sso_or_bearer over fd 3 and sealed host auth.",
+  "alternatives": [
+    {
+      "option": "Commit ~/.pi/agent directly into git.",
+      "rejected_because": "auth.json, sessions, and .credentials.json expose live tokens and user history."
+    },
+    {
+      "option": "Add Copilot, Anthropic 1P, and Bedrock via new if/else branches in the five files.",
+      "rejected_because": "Key names, endpoints, and redaction lists already drifted between host.sh and secret_redaction.ts."
+    },
+    {
+      "option": "Pass ANTHROPIC_API_KEY, GitHub tokens, or AWS credentials directly as sandbox environment variables.",
+      "rejected_because": "Any agent bash call in the team lead sandbox could inspect process env and leak secrets."
+    },
+    {
+      "option": "Build full OMP and Claude Code RPC routes before Pi.",
+      "rejected_because": "Pi is the working production route today. Defining the profile and auth adapter boundary is enough for parity without delaying Pi."
+    }
+  ],
+  "out_of_scope": [
+    "Full OMP or Claude Code RPC team-lead process supervision beyond profile and auth adapter parity.",
+    "New web UI pages or Settings screen redesign beyond existing model validation compatibility.",
+    "Storing plain secrets or OAuth refresh tokens inside priority.yaml or git-tracked profile files.",
+    "Replacing pi-claude-subscription's internal Claude Agent SDK loop or building a custom Anthropic wire proxy.",
+    "Multi-tenant cloud IAM role assumption across external accounts."
+  ],
+  "risks": [
+    "pi-claude-subscription strips ANTHROPIC_API_KEY and CLAUDE_CODE_USE_BEDROCK globally if loaded into non-1P sessions unless isolated by provider or profile.",
+    "Passing fd 3 payload for OAuth JSON or STS credentials must remain atomic and non-readable by agent bash subprocesses.",
+    "AWS SSO cache tokens expire mid-run when long team-lead jobs run longer than the STS session lifetime.",
+    "claude-plugins.json autoapply during studio boot could fail offline unless npm/package-lock.json and cached artifacts are hydrated cleanly.",
+    "Model listing for Copilot, Anthropic 1P, and Bedrock in checkModel differs from OpenRouter's public JSON list."
+  ],
+  "testing": "Unit and integration tests with fake process ports, fake fd-3 pipe consumers, mock OAuth device endpoints, and fake AWS OIDC/STS servers verify zero-secret profile validation, hydration scripts, provider registry resolution across all five legacy sites, key redaction, and bwrap env isolation.",
+  "reviewer_focus": [
+    "Can any secret, OAuth token, or AWS STS credential leak into git, priority.yaml, host logs, or a team lead bash subprocess?",
+    "Are all five hardcoded 3-provider sites plus host.sh and secret_redaction.ts fully consolidated into provider_registry?",
+    "Does pi-claude-subscription keep Pi's agent loop and in-process MCP server while hiding CLAUDE_CODE_OAUTH_TOKEN from child bash?",
+    "Do OMP and Claude Code boundaries stay clean without leaking Pi facts outside coding_harness/pi/?"
+  ],
+  "unknowns": [
+    "Exact maximum lifetime and refresh window of AWS SSO STS tokens on long unattended studio runs.",
+    "Whether pi --list-models prints Anthropic 1P and Bedrock models uniformly when keys arrive via fd 3."
+  ]
+}

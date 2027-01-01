@@ -1,0 +1,44 @@
+sequenceDiagram
+    autonumber
+    participant E as Engineer
+    participant T as Profile Template (git)
+    participant H as Hydration (on_start / local)
+    participant R as provider_registry
+    participant S as Host Auth & AWS SSO
+    participant L as team_lead_launch (bwrap)
+    participant B as priority-board.ts (Pi)
+    participant P as Provider API / SDK
+    participant Sh as Agent Bash Subprocess
+
+    Note over T,H: Layer A: zero-secret reproducible profile
+    E->>T: Commit pinned settings.json, claude-plugins.json, lockfile
+    H->>T: Validate zero secrets (reject auth.json, .credentials.json, sso cache)
+    H->>H: npm ci + pi update --extensions + reconcile marketplace
+
+    Note over R,S: Layer B: resolve one of four auth kinds
+    L->>R: Resolve model provider (openrouter | github-copilot | anthropic-1p | aws-bedrock)
+    R-->>L: Auth kind, required keys, sandbox mounts, redaction tokens
+    alt GitHub Copilot (oauth_json)
+        L->>S: Read or refresh host auth.json OAuth token
+    else Anthropic 1P (claude_sdk_token)
+        L->>S: Read CLAUDE_CODE_OAUTH_TOKEN
+        L->>L: Add ro-bind claude binary and rw job CLAUDE_CONFIG_DIR
+    else AWS Bedrock (aws_bedrock_sso_or_bearer)
+        L->>S: Read AWS_BEARER_TOKEN_BEDROCK or check AWS_PROFILE SSO expiry
+        opt SSO expired
+            S->>E: Prompt or run headless device-code re-auth
+            S->>S: Export fresh short-lived STS credentials
+        end
+    end
+
+    Note over L,Sh: Isolated delivery via fd 3
+    L->>B: Start bwrap with cleared secret env and fd 3 pipe
+    B->>B: Read fd 3 once and close fd 3
+    alt OpenRouter or Copilot or Bedrock
+        B->>P: Register runtime provider credentials in Pi memory
+    else Anthropic 1P (pi-claude-subscription)
+        B->>P: Pass CLAUDE_CODE_OAUTH_TOKEN in ClaudeSdkProvider childEnv
+        Note over B,P: Strips ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, CLAUDE_CODE_USE_BEDROCK
+    end
+    B->>Sh: Execute agent bash tool
+    Note over Sh: Process env contains zero provider keys, OAuth tokens, or AWS secrets

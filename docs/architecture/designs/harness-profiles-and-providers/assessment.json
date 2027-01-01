@@ -1,0 +1,58 @@
+{
+  "stage": "design",
+  "verdict": "concerns",
+  "risk_tier": "high",
+  "regret_risk": "If credentials leak into the saved profile template or into sandboxed bash environments, a single team lead command or git push exposes live Anthropic, GitHub, OpenRouter, or AWS accounts.",
+  "summary": "The design separates zero-secret reproducible profiles (Layer A) from a unified four-provider registry (Layer B) over fd 3. It removes five hardcoded provider branches and closes two existing key-list bugs. Main risks sit around fd-3 token isolation for ClaudeSdkProvider and AWS SSO expiry during long jobs.",
+  "sensible": "Yes. It builds directly on team_lead_launch.sh fd-3 delivery, priority-board.ts, secret_redaction.ts, coding_harness/, and existing Pi plugins pi-claude-subscription and pi-claude-marketplace.",
+  "maintainability": "High if every host module queries provider_registry instead of keeping local key arrays or switch statements. Degrades if future adapters duplicate auth resolution logic.",
+  "pattern": "Anti-corruption registry and adapter pattern: provider_registry owns provider auth facts, and HarnessProfileAdapter owns harness layout facts.",
+  "constraint_introduced": "No tracked profile file may contain literal credentials, and no module outside provider_registry may list provider names or secret env var names.",
+  "findings": [
+    {
+      "kind": "prediction",
+      "id": "F1",
+      "severity": "high",
+      "title": "pi-claude-subscription strips API keys and Bedrock flags globally if active in non-1P runs",
+      "detail": "pi-claude-subscription v0.2.5 strips ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, and CLAUDE_CODE_USE_BEDROCK. Running a Bedrock or OpenRouter lead with that extension active for Anthropic 1P could interfere unless gated by active provider.",
+      "cites": "priority-dev/hosts/durable/coding_harness/pi/pi_harness.ts",
+      "mitigation": "Load or activate the subscription provider injection only when the resolved model uses claude_sdk_token, or ensure ClaudeSdkProvider isolates its own childEnv."
+    },
+    {
+      "kind": "prediction",
+      "id": "F2",
+      "severity": "high",
+      "title": "agent bash subprocesses could read CLAUDE_CODE_OAUTH_TOKEN or AWS STS keys if exported in process.env",
+      "detail": "If priority-board.ts writes fd-3 secrets onto process.env before spawning bash tools, agent shell calls inherit them.",
+      "cites": "priority-dev/team_lead_extension/priority-board.ts",
+      "mitigation": "Keep fd-3 values in in-memory closures or ClaudeSdkProvider childEnv only, never mutating process.env inside the team lead process."
+    },
+    {
+      "kind": "prediction",
+      "id": "F3",
+      "severity": "medium",
+      "title": "Existing host.sh and secret_redaction.ts key lists already drifted",
+      "detail": "host.sh:36 omits OLLAMA_API_KEY and secret_redaction.ts:13 omits NVIDIA_API_KEY from DEFAULT_KEY_NAMES.",
+      "cites": "priority-dev/tools/machines/lightning_studio/host.sh:36, priority-dev/hosts/durable/secret_sharing/secret_redaction.ts:13",
+      "mitigation": "Fix both in Slice 4 and replace static lists with provider_registry exports plus a parity test."
+    },
+    {
+      "kind": "prediction",
+      "id": "F4",
+      "severity": "medium",
+      "title": "AWS SSO temporary STS credentials expire mid-run on long jobs",
+      "detail": "Unlike Claude Code's awsAuthRefresh hook, Pi and OMP do not refresh expired SSO sessions automatically.",
+      "cites": "ADR-0068",
+      "mitigation": "Check SSO expiry before launch, export short-lived STS credentials or trigger headless device-code login on the host, and raise an attention item if re-auth needs user approval."
+    },
+    {
+      "kind": "prediction",
+      "id": "F5",
+      "severity": "medium",
+      "title": "no_harness_facts.test.ts will fail if Pi profile filenames leak into durable core",
+      "detail": "no_harness_facts.test.ts scans route and launch files for Pi words, flags, and filenames.",
+      "cites": "priority-dev/hosts/durable/coding_harness/no_harness_facts.test.ts",
+      "mitigation": "Keep PI_CODING_AGENT_DIR, claude-plugins.json, claude-sdk.json, and settings.json knowledge strictly inside coding_harness/pi/ and harness_profiles/pi/."
+    }
+  ]
+}

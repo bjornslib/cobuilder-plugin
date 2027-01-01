@@ -1,0 +1,52 @@
+{
+  "captured": "2027-01-01",
+  "source": "design",
+  "design_name": "durable-native-leverage",
+  "authorship": "agent-generated",
+  "problem": "The Durable host treats pi-durable as a raw commit log and chord as an unused dependency. Seven setTimeout and setInterval loops plus a 250ms outbox poller manage their own timers. Six production callers scrape Durable SQLite tables through waiting_work_report.ts, seat.ts mirrors a private Board document, the web UI polls full snapshots over HTTP, and prompt or tool composition uses string splices and object spreads.",
+  "why_now": "Pinning @earendil-works/pi-durable@1.8.0 and @howaboua/pi-durable-board@0.13.0 leaves the host brittle across restarts and blocks package upgrades. Native Durable tasks, official read APIs, ConversationView watches, UsageDoc, telemetry schemas, and Chord contracts already ship in the installed packages.",
+  "approach": "Migrate in four vertical epics without changing user-facing product tabs or breaking team lead sandbox boundaries. Epic D1 moves schedulers, keep_awake, telegram_outbox, and approval gates onto defineTask, sleepUntil, onWake, observeCommits, and beforeTool hooks. Epic D2 replaces SQLite table scraping and private Board mirrors with official read APIs, conversation-scoped docs, UsageDoc, and DURABLE_TELEMETRY_SCHEMA. Epic D3 adds SSE push from ConversationView watches followed by Chord remote/local WebSocket contracts and co-steering. Epic D4 converts prompt and tool wrappers to section and wrapTool and adds an upgrade compatibility suite.",
+  "alternatives": [
+    {
+      "option": "Keep Node timers and add a unified custom timer manager doc.",
+      "rejected_because": "It rebuilds Durable's scheduler, sleepUntil persistence, and onWake idle integration."
+    },
+    {
+      "option": "Keep waiting_work_report SQLite reads behind a version-checked adapter.",
+      "rejected_because": "Every SQLite schema bump in pi-durable still breaks production callers, whereas snapshot and scanDocuments are stable public contracts."
+    },
+    {
+      "option": "Stream raw SSE events only without Chord contracts.",
+      "rejected_because": "Chord already ships typed contracts, Principal admission, derived state, and WebSocket framing needed for multi-client browser, CLI, and Telegram sync."
+    },
+    {
+      "option": "Move team leads into native Durable conversations.",
+      "rejected_because": "Team leads must stay isolated in bwrap sandboxes over pi --mode rpc behind CodingHarnessAdapter."
+    }
+  ],
+  "out_of_scope": [
+    "Adding new web UI tabs, pages, or visual layout redesigns.",
+    "Replacing CodingHarnessAdapter or moving team lead processes out of bwrap sandboxes.",
+    "Changing the Epic E1 engineerGrant rule or team lead secret isolation rules.",
+    "Building multi-studio clustering or remote host replication.",
+    "Rewriting @earendil-works/pi-durable, @earendil-works/chord, or @howaboua/pi-durable-board packages themselves."
+  ],
+  "risks": [
+    "Existing stores hold scope session documents and pre-task scheduler docs that must migrate or adopt cleanly at host open.",
+    "Parking start_team_lead or board_post in beforeTool changes task checkpoints and requires careful SIGKILL recovery tests.",
+    "Enabling whenBusy steer across multiple clients must preserve engineerGrant checks so unapproved text never grants secrets or repos.",
+    "Removing the BoardMembers private doc mirror in seat.ts may require extending host-side enrolment tracking until Board exposes a public member query."
+  ],
+  "testing": "Run unit and integration suites under priority-dev/hosts/durable, including deterministic SIGKILL mid-sleep and mid-gate restart tests, SQLite-import static guards, multi-client Chord WebSocket tests, and upgrade-fixture compatibility checks.",
+  "reviewer_focus": [
+    "Do beforeTool gates and api.memo prevent double starts, double posts, and double steers across SIGKILL?",
+    "Does every production caller drop direct node:sqlite Durable queries and private Board doc schemas?",
+    "Does onWake integrate with keep_awake so background tasks never keep the studio awake forever or sleep too early?",
+    "Does multi-client Chord co-steering preserve bearer token authentication and Epic E1 grant boundaries?",
+    "Do team leads remain isolated behind CodingHarnessAdapter?"
+  ],
+  "unknowns": [
+    "Whether @howaboua/pi-durable-board@0.13.0 exposes enough enrolment callbacks or needs a host-side seat registry to replace BoardMembers completely without bumping Board first.",
+    "Exact latency and memory profile of ConversationViews mounts when five or more co-orchestrators and browser tabs watch concurrently."
+  ]
+}

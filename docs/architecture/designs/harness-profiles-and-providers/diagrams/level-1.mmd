@@ -1,0 +1,48 @@
+C4Container
+    title harness-profiles-and-providers (design) - Layer A profiles and Layer B four-provider auth
+
+    Person(eng, "Engineer", "Configures priority.yaml, logs in headlessly")
+    System_Ext(or, "OpenRouter", "API key and routing")
+    System_Ext(ghc, "GitHub Copilot", "OAuth 2.0 device flow")
+    System_Ext(a1p, "Anthropic 1P Pro/Max", "Claude Agent SDK + setup-token")
+    System_Ext(aws, "AWS Bedrock / SSO", "Bearer token or STS via OIDC device flow")
+
+    Container_Boundary(profile, "Layer A: Saved Reproducible Profile (zero secrets)") {
+        Container(tpl, "Tracked Profile Template", "JSON / Markdown / lockfile", "settings.json, models.json ($VAR), claude-plugins.json, claude-sdk.json, mcp.json, npm/package-lock.json")
+        Container(hyd, "Hydration & Validator", "Shell / TypeScript, new", "npm ci, pi update --extensions, zero-secret check")
+        Container(hadapt, "HarnessProfileAdapter", "TypeScript, new", "Pi adapter active; OMP and Claude Code manifests")
+    }
+
+    Container_Boundary(host, "Layer B: Durable Host & Provider Registry") {
+        Container(reg, "provider_registry", "TypeScript, new", "Four auth kinds, key lists, endpoints, pi-ai & reader maps")
+        Container(auth, "Host Secret & SSO Store", "auth.json, .env, vault, ~/.aws/sso/cache", "Gitignored; device-code refresh & STS export")
+        Container(orch, "Orchestrator & Stop Reader", "pi-ai / priority read", "Uses resolved provider auth + secret_redaction")
+        Container(launch, "team_lead_launch & bwrap", "Shell / TypeScript", "Binds ro claude CLI, rw CLAUDE_CONFIG_DIR, writes fd 3")
+    }
+
+    Container_Boundary(sandbox, "Sandboxed Pi Team Lead (bwrap)") {
+        Container(board, "priority-board.ts", "Pi extension", "Reads fd 3 once; registers provider auth / childEnv")
+        Container(sub, "pi-claude-subscription & marketplace", "Pi plugins", "In-process MCP loop; auto-applied plugins")
+        Container(bash, "Agent Bash Subprocesses", "Isolated child env", "Sees zero provider API, OAuth, or AWS secrets")
+    }
+
+    Rel(eng, tpl, "Versions in git")
+    Rel(eng, auth, "Runs /login, setup-token, or SSO")
+    Rel(tpl, hyd, "Validates & hydrates")
+    Rel(hyd, hadapt, "Builds agent template")
+    Rel(hadapt, launch, "Supplies layout")
+    Rel(reg, orch, "Resolves models & redaction")
+    Rel(reg, launch, "Selects keys & env bindings")
+    Rel(auth, launch, "Reads secrets & STS")
+    Rel(launch, board, "Pipes credentials on fd 3")
+    Rel(board, sub, "Feeds ClaudeSdkProvider childEnv")
+    Rel(orch, or, "API")
+    Rel(orch, ghc, "OAuth")
+    Rel(orch, aws, "Bedrock")
+    Rel(sub, a1p, "OAuth token")
+    Rel(board, or, "Provider calls")
+    Rel(board, ghc, "Provider calls")
+    Rel(board, aws, "Bedrock calls")
+    Rel(sub, bash, "Spawns tools without secret env")
+
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
