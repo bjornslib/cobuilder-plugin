@@ -319,3 +319,68 @@ describe("a file with CRLF line ends", () => {
 		expect(source.read().config.models).toEqual({ teamLead: N, subAgent: N });
 	});
 });
+
+// S1 Slice 3: saving models.team_lead_fallbacks
+
+type ConfigWithFallbacks = FullConfig & { teamLeadFallbacks?: string[] };
+
+describe("save teamLeadFallbacks", () => {
+	it("writes models.team_lead_fallbacks, keeps comments and repo_access, and logs teamLeadFallbacks", async () => {
+		const source = await open();
+		const { config, hash } = source.read();
+		const fallbacks = ["openrouter/mistralai/mistral-5-flash", "ollama/deepseek-v4-pro:0813"];
+		const next: ConfigWithFallbacks = { ...config, teamLeadFallbacks: fallbacks };
+		expect(source.save(next, hash)).toBe("saved");
+
+		const written = await readFile(file, "utf8");
+		for (const kept of ["# the file of the studio", "# keys of the site job", "# cheap and quick"]) expect(written).toContain(kept);
+		expect(written).toMatch(/Acme\/Site: \[ ?API_TOKEN ?\] # the deploy key/);
+		expect(parse(written).models.team_lead_fallbacks).toEqual(fallbacks);
+
+		const reread = (await open()).read().config as ConfigWithFallbacks;
+		expect(reread.teamLeadFallbacks).toEqual(fallbacks);
+		expect(reread.models).toEqual({ orchestrator: "openrouter/a/b", teamLead: "openrouter/z-ai/glm-5.4" });
+
+		const lines = await logLines();
+		expect(lines).toHaveLength(1);
+		expect(JSON.parse(lines[0]!)).toEqual({ time: NOW, author: "engineer", changed: ["teamLeadFallbacks"] });
+	});
+
+	it("removes team_lead_fallbacks when saving an empty list while preserving comments and other fields", async () => {
+		const withFallbacks = `# top comment
+version: 1
+# keys comment
+repo_access:
+  Acme/Site: [API_TOKEN] # the deploy key
+models:
+  orchestrator: openrouter/a/b # keep orch
+  # keep lead comment
+  team_lead: openrouter/z-ai/glm-5.4
+  # before fallbacks
+  team_lead_fallbacks:
+    - openrouter/mistralai/mistral-5-flash
+    - ollama/deepseek-v4-pro:0813
+# bottom comment
+`;
+		await writeFile(file, withFallbacks);
+		const source = await open();
+		const { config, hash } = source.read();
+		expect((config as ConfigWithFallbacks).teamLeadFallbacks).toEqual(["openrouter/mistralai/mistral-5-flash", "ollama/deepseek-v4-pro:0813"]);
+
+		const next: ConfigWithFallbacks = { ...config, teamLeadFallbacks: [] };
+		expect(source.save(next, hash)).toBe("saved");
+
+		const written = await readFile(file, "utf8");
+		expect(written).not.toContain("team_lead_fallbacks");
+		for (const kept of ["# top comment", "# keys comment", "# keep orch", "# keep lead comment", "# before fallbacks", "# bottom comment"]) {
+			expect(written).toContain(kept);
+		}
+		expect(written).toMatch(/Acme\/Site: \[ ?API_TOKEN ?\] # the deploy key/);
+		expect(parse(written).models).toEqual({ orchestrator: "openrouter/a/b", team_lead: "openrouter/z-ai/glm-5.4" });
+		expect(((await open()).read().config as ConfigWithFallbacks).teamLeadFallbacks).toBeUndefined();
+
+		const lines = await logLines();
+		expect(lines).toHaveLength(1);
+		expect(JSON.parse(lines[0]!)).toEqual({ time: NOW, author: "engineer", changed: ["teamLeadFallbacks"] });
+	});
+});

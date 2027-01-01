@@ -165,3 +165,53 @@ describe("parseConfig with models and repos", () => {
 		expect(message).not.toContain(PASTED);
 	});
 });
+
+// S1 Slice 3: models.team_lead_fallbacks in priority.yaml
+
+type ConfigWithFallbacks = FullConfig & { teamLeadFallbacks?: string[] };
+
+const BAD_FALLBACKS: [string, string, RegExp][] = [
+	["a non-array string value", "version: 1\nmodels:\n  team_lead_fallbacks: openrouter/a/b\n", /team_lead_fallbacks/],
+	["a non-array map value", "version: 1\nmodels:\n  team_lead_fallbacks: {}\n", /team_lead_fallbacks/],
+	["a non-string entry", "version: 1\nmodels:\n  team_lead_fallbacks: [42]\n", /team_lead_fallbacks/],
+	["an entry without a provider", "version: 1\nmodels:\n  team_lead_fallbacks:\n    - openrouter/a/b\n    - glm\n", /team_lead_fallbacks/],
+	["an unknown sibling key under models", "version: 1\nmodels:\n  team_lead_fallbacks:\n    - openrouter/a/b\n  orchestrator_fallbacks:\n    - openrouter/c/d\n", /orchestrator_fallbacks/],
+];
+
+const SECRET_FALLBACK = "sk-or-v1-PASTEDsecret998877";
+
+describe("parseConfig with team_lead_fallbacks", () => {
+	const parse = async (text: string) => (await loadParseConfig())(text) as unknown as ConfigWithFallbacks;
+
+	it("preserves order and parses valid provider/modelId entries", async () => {
+		const config = await parse(
+			"version: 1\nmodels:\n  team_lead: openrouter/z-ai/glm-5.4\n  team_lead_fallbacks:\n    -   openrouter/mistralai/mistral-5-flash  \n    - ollama/deepseek-v4-pro:0813\n    - nvidia/meta/llama-3.3-70b-instruct\n",
+		);
+		expect(config.teamLeadFallbacks).toEqual([
+			"openrouter/mistralai/mistral-5-flash",
+			"ollama/deepseek-v4-pro:0813",
+			"nvidia/meta/llama-3.3-70b-instruct",
+		]);
+	});
+
+	it("handles an empty or omitted team_lead_fallbacks cleanly", async () => {
+		expect((await parse("version: 1\nmodels:\n  team_lead_fallbacks: []\n")).teamLeadFallbacks).toEqual([]);
+		expect((await parse("version: 1\nmodels:\n  team_lead_fallbacks: ~\n")).teamLeadFallbacks).toBeUndefined();
+		expect((await parse("version: 1\nmodels:\n  team_lead: openrouter/a/b\n")).teamLeadFallbacks).toBeUndefined();
+	});
+
+	it.each(BAD_FALLBACKS)("refuses %s and names the field", async (_what, text, named) => {
+		await expect(parse(text)).rejects.toThrow(named);
+	});
+
+	it.each([
+		["a non-array secret", SECRET_FALLBACK, SECRET_FALLBACK],
+		["a secret list entry", `[${SECRET_FALLBACK}]`, SECRET_FALLBACK],
+		["a GitHub token entry", `[${PASTED}]`, PASTED],
+	])("does not echo a pasted secret (%s) in a bad team_lead_fallbacks error", async (_what, value, secret) => {
+		const parseConfig = await loadParseConfig();
+		const message = messageOf(() => parseConfig(`version: 1\nmodels:\n  team_lead_fallbacks: ${value}\n`));
+		expect(message).toContain("team_lead_fallbacks");
+		expect(message).not.toContain(secret);
+	});
+});

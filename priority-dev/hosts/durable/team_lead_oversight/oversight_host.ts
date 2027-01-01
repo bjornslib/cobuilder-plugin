@@ -364,8 +364,9 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		steer: waiting.steer,
 		ask: async (childId, source, text) => {
 			const reason = "The host tried again and tried each fallback model of Settings. The team lead waits.";
-			await openAsk({ kind: "question", childId, source, text: `Team lead ${leadName(childId) ?? childId} cannot go on. ${text}`, reason }, { harness: opened, state: memory.state, now, notifier });
+			await openAsk({ kind: "question", childId, source, text: redact(`Team lead ${leadName(childId) ?? childId} cannot go on. ${text}`), reason }, { harness: opened, state: memory.state, now, notifier });
 		},
+		redact,
 		setTimer: options.recoveryTimer,
 	});
 	harness.subscribeClose(recovery.close);

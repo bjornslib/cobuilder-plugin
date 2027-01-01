@@ -270,4 +270,28 @@ describe("the fallbacks of the Settings tab", () => {
 		expect(saves[0]).not.toHaveProperty("teamLeadFallbacks");
 		expect(doc.getElementById("setting-teamLeadFallbacks-error")!.textContent).toBe("No model list holds openai/x");
 	});
+
+	it("renders a change row naming 'fallbacks for team leads' when teamLeadFallbacks changed", async () => {
+		const { pane } = await mounted();
+		pane.render(settingsOf("openrouter/a/b", "h1", { teamLeadFallbacks: ["ollama/z"], changes: [{ time: TIME, author: "engineer", changed: ["teamLeadFallbacks"] }] }));
+		const rows = el("settings-changes").children;
+		expect(rows).toHaveLength(1);
+		expect(rows[0]!.textContent).toContain("Changed: fallbacks for team leads");
+	});
+
+	it("does not overwrite unsaved user edits in the Fallbacks field on a background poll refresh", async () => {
+		const { pane } = await mounted();
+		pane.render({ ...settingsOf("openrouter/a/b", "h1"), teamLeadFallbacks: ["openrouter/x/y"] });
+		field().value = "ollama/z, nvidia/m";
+		field().dispatchEvent({ type: "input" });
+		expect(el("settings-note").textContent).toBe("Not saved yet");
+		// Background poll refresh with unchanged hash keeps "Not saved yet" and user edits
+		pane.render({ ...settingsOf("openrouter/a/b", "h1"), teamLeadFallbacks: ["openrouter/other/model"] });
+		expect(field().value).toBe("ollama/z, nvidia/m");
+		expect(el("settings-note").textContent).toBe("Not saved yet");
+		// Refresh with a new hash also preserves unsaved Fallbacks edits while updating untouched fields
+		pane.render({ ...settingsOf("openrouter/a/c", "h2"), teamLeadFallbacks: ["openrouter/another/model"] });
+		expect(field().value).toBe("ollama/z, nvidia/m");
+		expect(input("teamLead").value).toBe("openrouter/a/c");
+	});
 });
