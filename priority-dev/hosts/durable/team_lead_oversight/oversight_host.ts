@@ -35,6 +35,7 @@ import { steerGate, type GateDecision } from "../steer_gate/steer_gate.ts";
 import type { SteerDeps } from "../steer_delivery/steer_team_lead_tool.ts";
 import { AUTHORIZATION_RECORD_KIND, type AuthorizationRecord } from "../steer_delivery/authorization_record.ts";
 import { liveValues } from "../waiting_work_report/waiting_work_report.ts";
+import { recordLeadMaxCost } from "../cost_target/goal_spend.ts";
 import type { ChildReading } from "../stop_delivery/child_reading.ts";
 import { deliverStops } from "../stop_delivery/deliver_stop.ts";
 import { confirmedJobStarter } from "../team_file/start_confirmed_job.ts";
@@ -371,7 +372,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	});
 	harness.subscribeClose(recovery.close);
 	const stops = deliverStops({ harness: opened, orchestratorId, route, ports, session: codingHarness.session, digests, memory, waiting, recovery, post: threads.postStop, now, redact, observe });
-	const stopRead = figuresAtStop(route, memory.figures, stops.stop);
+	const stopRead = figuresAtStop(route, memory.figures, stops.stop, (childId, cost) => recordLeadMaxCost(opened, childId, cost));
 	harness.subscribeClose(exits.close);
 	harness.subscribeClose(silent.close);
 	const withdrawExit = (childId: string) => exits.withdraw(childId).catch((error: unknown) => console.error(`The item of the ended team lead ${childId} did not close:`, error));

@@ -7,6 +7,7 @@ import { openQuestion } from "../attention_notification/open_ask.ts";
 import { boardView } from "../board_view/board_view.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { conversationView, type Redact } from "../conversation_view/conversation_route.ts";
+import { saveCostTarget } from "../cost_target/cost_route.ts";
 import { dayRoute } from "../day_report/day_route.ts";
 import { AnswerSwitchRefused } from "../policy_source/answer_switch.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
@@ -125,6 +126,12 @@ async function admitSettings(req: IncomingMessage, res: ServerResponse, o: PageO
 	sendJson(res, status, redactStrings(o.host.redact, body));
 }
 
+/** `POST /api/cost-target`: save or clear the dollar budget of a goal. */
+async function admitCostTarget(req: IncomingMessage, res: ServerResponse, o: PageOptions): Promise<void> {
+	const { status, body } = await saveCostTarget(o.host, o.storeFile, (await bodyOf(req)).toString("utf8"));
+	sendJson(res, status, redactStrings(o.host.redact, body));
+}
+
 async function route(req: IncomingMessage, res: ServerResponse, o: PageOptions): Promise<void> {
 	const path = new URL(req.url ?? "/", "http://page").pathname;
 	if (!path.startsWith("/api/")) return req.method === "GET" ? servePageFile(path, res) : send(res, 405, "text/plain", "method not allowed");
@@ -137,6 +144,7 @@ async function route(req: IncomingMessage, res: ServerResponse, o: PageOptions):
 	if (path === "/api/item" && req.method === "POST") return admitPress(req, res, o);
 	if (path === "/api/policy" && req.method === "POST" && o.policy !== undefined) return admitPolicy(req, res, o.policy);
 	if (path === "/api/settings" && req.method === "POST" && o.settings !== undefined) return admitSettings(req, res, o, o.settings);
+	if (path === "/api/cost-target" && req.method === "POST") return admitCostTarget(req, res, o);
 	sendJson(res, 404, { error: "not found" });
 }
 

@@ -10,6 +10,7 @@ import { mountCentreSplit } from "./centre_split.js";
 import { mountChatPane } from "./chat_pane.js";
 import { mountClosedItems } from "./closed_items.js";
 import { mountConversationPane } from "./conversation_pane.js";
+import { mountCostField } from "./cost_field.js";
 import { mountDayReportView } from "./day_report_view.js";
 import { mountDigestPane } from "./digest_pane.js";
 import { clock, element } from "./page_dom.js";
@@ -101,6 +102,16 @@ async function setAnswers(answers) {
 async function saveSettings(body) {
 	try {
 		const res = await api("/api/settings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }, LONG_TIMEOUT_MS);
+		return { status: res.status, body: await res.json() };
+	} catch {
+		return null;
+	}
+}
+
+/** Save or clear the goal cost target. Resolves with `{ status, body }`, or null when the host did not answer. */
+async function saveCostTarget(body) {
+	try {
+		const res = await api("/api/cost-target", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 		return { status: res.status, body: await res.json() };
 	} catch {
 		return null;
@@ -243,6 +254,7 @@ function renderLink() {
 	document.getElementById("banner-text").textContent = back ? "Back online" : `The host does not answer.${lastSeen} Reconnecting. Next try in ${wait} s`;
 	chat.updateSend();
 	settings.updateSave();
+	costField.updateSave();
 	teamFile.update();
 }
 
@@ -258,6 +270,7 @@ function render() {
 	digest.render({ lead, items: state.attention, visitedAt: view.visitedAt, openedAt: view.openedAt });
 	document.getElementById("chat-title").textContent = lead === undefined ? "Conversation" : `Conversation — ${lead.id}`;
 	document.getElementById("activity-lead").textContent = lead?.id ?? "";
+	costField.render({ spend: state.spend ?? 0, budget: state.budget ?? null, uncounted: state.uncounted ?? [], unknownPriceModels: state.unknownPriceModels ?? [] });
 	chat.render(state);
 	split.refresh();
 	renderLink();
@@ -313,6 +326,7 @@ const teamFile = mountTeamFileDialog({ send: sendTeamFile, start: startTeamFile,
 const conversations = mountConversationPane({ load, checkOf: (id) => state.teamLeads.find((lead) => lead.id === id)?.check });
 const board = mountBoardPane({ load });
 const settings = mountSettingsPane({ save: saveSettings, canSend });
+const costField = mountCostField({ save: saveCostTarget, canSend });
 const closedItems = mountClosedItems({ load });
 const dayReport = mountDayReportView({ load: loadWithStatus });
 

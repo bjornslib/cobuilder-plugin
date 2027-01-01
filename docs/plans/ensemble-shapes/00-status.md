@@ -26,7 +26,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [x] Slice 2 — The host tries again, then changes the model   score: 1 on attempt 2   note: Attempt 1 0.625 FAIL; Attempt 2 1.00 PASS after RED/GREEN (4 bugs fixed + SIGKILL)
 - [x] Slice 3 — Settings holds the fallbacks   score: 1 on attempt 2   note: Attempt 1 0.75 FAIL; Attempt 2 1.00 PASS after RED/GREEN (+14 tests + live reload)
 - [ ] Slice 4 — A live record proves the recovery   score: —   note: pending
-- [ ] Slice 5 — You set a budget for a goal and see the spend   score: —   note: pending
+- [x] Slice 5 — You set a budget for a goal and see the spend   score: 1 on attempt 2   note: Attempt 1 0.75 FAIL; Attempt 2 1.00 PASS
 - [ ] Slice 6 — A goal stops at its budget   score: —   note: pending
 - [ ] Slice 7 — One description starts a team lead   score: —   note: pending
 - [ ] Slice 8 — One call takes a team lead down   score: —   note: pending

@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Message } from "@earendil-works/pi-ai";
 import type { ConversationId } from "@earendil-works/pi-durable";
 import type { CheckReport } from "../done_check/done_check.ts";
+import { costTargetOf, goalSpend } from "../cost_target/goal_spend.ts";
 import type { AttentionItem } from "../attention_notification/attention_item.ts";
 import type { AnswerSwitch, PolicySource } from "../policy_source/policy_source.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
@@ -32,7 +33,7 @@ export type StateTeamLead = { id: string; task: string; status: string; since: n
 export type StateAttention = Required<Omit<AttentionItem, "childId" | "kind" | "label" | "grant" | "from" | "inReply">> & Pick<AttentionItem, "childId" | "kind" | "label" | "grant" | "from" | "inReply">;
 
 /** The JSON of `GET /api/state`. `answerSwitch` is the state of the rule orchestrator-reply in the policy file, when the host has one. */
-export type WebPageState = { messages: StateMessage[]; teamLeads: StateTeamLead[]; attention: StateAttention[]; answerSwitch?: AnswerSwitch; settings?: StateSettings };
+export type WebPageState = { messages: StateMessage[]; teamLeads: StateTeamLead[]; attention: StateAttention[]; budget: number | null; spend: number; uncounted: string[]; unknownPriceModels: string[]; answerSwitch?: AnswerSwitch; settings?: StateSettings };
 
 const TEAM_LEAD_DATA = /^<team-lead-data childId="([^"]*)">[\s\S]*?\nlastResponse:\n([\s\S]*)\n<\/team-lead-data>$/;
 
@@ -113,15 +114,21 @@ function teamLeadOf(lead: StartedTeamLead, openItems: number, redact: (text: str
 	};
 }
 
-/** What the page shows: the orchestrator conversation, the team leads that the host started, the open attention items of the store, the answer switch, and the settings. Each text goes through `host.redact`. */
+/** What the page shows: the orchestrator conversation, the team leads that the host started, the open attention items of the store, the goal budget and spend, the answer switch, and the settings. Each text goes through `host.redact`. */
 export async function webPageState(host: OversightHost, storeFile: string, policy?: PolicySource, settings?: PageSettings): Promise<WebPageState> {
 	const attention = (waitingWorkReport(storeFile).attention as AttentionItem[]).map(
 		(item): StateAttention => ({ ...item, text: item.text ?? "", reason: item.reason ?? "", number: item.number ?? 0, time: item.time ?? 0 }),
 	);
+	const goal = { orchestratorId: "root" };
+	const [budget, goalTotals] = await Promise.all([costTargetOf(host.harness, goal), goalSpend(host, storeFile, goal)]);
 	const state: WebPageState = {
 		messages: await conversationMessages(host),
 		teamLeads: host.teamLeads().map((lead) => teamLeadOf(lead, attention.filter((item) => item.childId === lead.childId).length, host.redact)),
 		attention,
+		budget,
+		spend: goalTotals.usd,
+		uncounted: goalTotals.uncounted,
+		unknownPriceModels: goalTotals.unknownPriceModels,
 		...(policy === undefined ? {} : { answerSwitch: policy.answerSwitch().state }),
 		...(settings === undefined ? {} : { settings: settingsState(settings) }),
 	};
