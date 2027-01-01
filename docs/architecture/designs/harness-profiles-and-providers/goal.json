@@ -9,7 +9,7 @@
     "ADR-0068"
   ],
   "created": "2027-01-01",
-  "stage": "proposed",
+  "stage": "backlog",
   "outcome": "One versioned zero-secret profile reproduces the Pi harness setup across machines, and one provider registry authenticates OpenRouter, GitHub Copilot, Anthropic 1P, and AWS Bedrock cleanly across host, stop reader, and sandboxed team leads.",
   "done_when": [
     "A tracked Pi profile template holds pinned packages, $VAR model refs, claude-plugins.json, claude-sdk.json, mcp.json, and npm/package-lock.json, and passes zero-secret validation.",

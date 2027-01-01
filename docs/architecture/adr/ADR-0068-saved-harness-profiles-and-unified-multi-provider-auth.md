@@ -6,7 +6,7 @@ last_verified: 2027-01-01
 owner: bjoerns
 id: ADR-0068
 name: "Saved harness profiles and unified multi-provider auth"
-state: proposed
+state: tentative
 groups: [priority-dev, configuration, packaging]
 approved_by: ""
 problem: "The Pi harness setup lives as unpinned local state, and five host files hardcode openrouter, nvidia, and ollama."
@@ -31,7 +31,7 @@ related_decisions:
   - { type: is-related-to, target: ADR-0062 }
 related_concerns: []
 history:
-  - { state: proposed, date: 2027-01-01, note: "Proposed program architecture for harness-profiles-and-providers covering Layer A profiles and Layer B four-provider auth." }
+  - { state: tentative, date: 2027-01-01, note: "Proposed program architecture for harness-profiles-and-providers covering Layer A profiles and Layer B four-provider auth." }
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/hosts/durable/provider_registry, priority-dev/hosts/durable/harness_profiles, priority-dev/hosts/durable/coding_harness, priority-dev/hosts/durable/model_settings, priority-dev/hosts/durable/secret_sharing, priority-dev/hosts/durable/stop_delivery, priority-dev/team_lead_extension, priority-dev/tools/machines/lightning_studio]

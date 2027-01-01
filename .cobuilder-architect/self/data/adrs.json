@@ -5470,5 +5470,144 @@
       "docs/plans/ensemble-shapes/04-slices.md",
       "docs/plans/chief-orchestrator/04-slices.md"
     ]
+  },
+  "ADR-0068": {
+    "id": "ADR-0068",
+    "title": "Saved harness profiles and unified multi-provider auth",
+    "state": "tentative",
+    "source_pr": null,
+    "problem": "The Pi harness setup lives as unpinned local state, and five host files hardcode openrouter, nvidia, and ollama.",
+    "decision": "Keep a zero-secret harness profile template in version control, and route OpenRouter, GitHub Copilot, Anthropic 1P, and AWS Bedrock through one provider registry.",
+    "alternatives": [
+      {
+        "option": "Commit the full ~/.pi/agent folder including auth.json and sessions.",
+        "rejected_because": "Tokens and session transcripts leak into git history and fail across machines."
+      },
+      {
+        "option": "Add Copilot, Anthropic 1P, and Bedrock as more if/else branches across the five files.",
+        "rejected_because": "Provider logic stays duplicated, and host.sh or secret_redaction.ts drifts again."
+      },
+      {
+        "option": "Expose ANTHROPIC_API_KEY or AWS secrets directly in the sandbox environment.",
+        "rejected_because": "Any bash call inside a team lead sandbox could print or exfiltrate the keys."
+      },
+      {
+        "option": "Build full OMP and Claude Code team lead routes before Pi is unified.",
+        "rejected_because": "Pi is the active RPC route today. Build the adapter boundary now and wire Pi first."
+      }
+    ],
+    "forces": [
+      "Five host files hardcode openrouter, nvidia, and ollama, while host.sh and secret_redaction.ts already drifted on key lists.",
+      "pi-claude-subscription v0.2.5 strips API keys and reads CLAUDE_CODE_OAUTH_TOKEN and CLAUDE_CONFIG_DIR.",
+      "pi-claude-marketplace v0.24.0 manages plugins declaratively from claude-plugins.json.",
+      "Pi and OMP lack Claude Code's built-in awsAuthRefresh hook for expired AWS SSO sessions."
+    ],
+    "delivers": {
+      "capability": "Reproducible zero-secret harness profiles and four-provider authentication across OpenRouter, GitHub Copilot, Anthropic 1P, and AWS Bedrock.",
+      "benefit": "Hosts and studios hydrate identical extensions and plugins, and engineers switch among four providers without leaking secrets.",
+      "beneficiary": [
+        "developer",
+        "operator"
+      ]
+    },
+    "body": "# ADR-0068: saved harness profiles and unified multi-provider auth\n\n## Context\n\nThe studio and local hosts run Pi team leads from a hand-maintained agent\ntemplate directory. Packages, extensions, skills, and plugins drift between\nmachines because no lockfile and manifest govern the template.\n\nAt the same time, provider support is hardcoded to `openrouter`, `nvidia`, and\n`ollama` across five files:\n\n- `priority-dev/hosts/durable/conversation_host/orchestrator_model.ts`\n- `priority-dev/hosts/durable/model_settings/host_models.ts`\n- `priority-dev/hosts/durable/secret_sharing/team_lead_launch.sh`\n- `priority-dev/team_lead_extension/priority-board.ts`\n- `priority-dev/hosts/durable/stop_delivery/stop_reader_launch.ts`\n\nTwo drift bugs already exist. `priority-dev/tools/machines/lightning_studio/host.sh`\nline 36 omits `OLLAMA_API_KEY`, and `priority-dev/hosts/durable/secret_sharing/secret_redaction.ts`\nline 13 omits `NVIDIA_API_KEY` from `DEFAULT_KEY_NAMES`.\n\nLocal Pi already uses `pi-claude-subscription` (`v0.2.5`,\n`jkeskikangas/pi-claude-subscription`) for Anthropic 1P Pro/Max access and\n`pi-claude-marketplace` (`v0.24.0`) for declarative plugin installation.\n\n## Decision\n\nSplit the design into Layer A (saved reproducible profiles) and Layer B (unified\nfour-provider authentication), built for Pi first with adapter boundaries for\nOMP and Claude Code.\n\n**Layer A: saved reproducible harness profile.**\n\nA version-controlled template directory holds only non-secret configuration:\n`settings.json` (version-pinned `packages`), `models.json` (`$VAR` references\nonly), `claude-plugins.json` (`autoapply: true`), `claude-sdk.json`\n(`pathToClaudeCodeExecutable`), `mcp.json`, `extensions/`, `skills/`,\n`prompts/`, `agents/`, `themes/`, and `npm/package-lock.json`.\n\nA hydration step installs pinned packages with `npm ci`, updates extensions with\n`pi update --extensions`, and reconciles plugins via `pi-claude-marketplace`.\n`auth.json`, `sessions/`, `*.local.json`, `.credentials.json`, and\n`~/.aws/sso/cache` stay gitignored and never enter the profile directory.\n\nA profile adapter interface inside `coding_harness/` abstracts Pi layout rules\nfrom future OMP (`~/.omp/agent/config.yml`, `models.yml`, `agent.db`,\n`.omp-plugin/marketplace.json`) and Claude Code (`~/.claude/settings.json`,\n`CLAUDE_CONFIG_DIR`, `extraKnownMarketplaces`, `enabledPlugins`) targets.\n\n**Layer B: unified four-provider auth registry.**\n\nOne module, `provider_registry/`, replaces all five hardcoded provider lists and\nfixes the `host.sh` and `secret_redaction.ts` key omissions. It defines four\nauth kinds:\n\n1. `api_key` (OpenRouter, plus existing NVIDIA and Ollama): resolves env vars,\n   `auth.json` `!command`, or fd 3 key pipes inside `bwrap`. For Claude Code,\n   maps to `ANTHROPIC_BASE_URL=https://openrouter.ai/api`,\n   `ANTHROPIC_AUTH_TOKEN`, and `ANTHROPIC_API_KEY=\"\"`.\n2. `oauth_json` (GitHub Copilot): runs headless OAuth 2.0 device flow\n   (including GHES `enterpriseUrl`), stores and refreshes tokens in `auth.json`,\n   uses the `pi-ai` native provider in the orchestrator, and passes sealed\n   credentials via fd 3 into `bwrap`.\n3. `claude_sdk_token` (Anthropic 1P Pro/Max via `pi-claude-subscription`): binds\n   the `claude` CLI binary read-only in `bwrap`, mounts a writable per-job\n   `CLAUDE_CONFIG_DIR`, passes `CLAUDE_CODE_OAUTH_TOKEN` via fd 3 into\n   `priority-board.ts` and `ClaudeSdkProvider` `childEnv`, strips conflicting\n   API keys, and hides the token from agent bash subprocesses.\n4. `aws_bedrock_sso_or_bearer` (Anthropic 3P AWS Bedrock): supports both\n   `AWS_BEARER_TOKEN_BEDROCK` (via fd 3) and `AWS_PROFILE` plus `AWS_REGION`\n   (via the AWS SDK chain and optional per-provider `env` in `auth.json`). A\n   host-side SSO helper exports STS credentials, detects expired\n   `~/.aws/sso/cache` sessions, and runs headless device-code re-auth.\n\n## Consequences\n\n- **Positive:** One versioned directory reproduces a full Pi setup with zero\n  committed secrets.\n- **Positive:** Adding or auditing a provider touches `provider_registry/` once,\n  keeping `host.sh` and `secret_redaction.ts` aligned automatically.\n- **Constraint introduced:** The profile validator rejects any secret file or\n  literal token before launch or deploy.\n- **Constraint introduced:** All sandboxed team lead secrets pass through fd 3\n  or a host-managed sealed file rather than child bash environment variables.\n- **Negative:** Host-side AWS SSO refresh adds a host dependency on AWS CLI or\n  OIDC device-code calls because Pi and OMP lack `awsAuthRefresh`.\n\n## Value delivered\n\n- **New capability:** Reproducible Pi profiles and four-provider logins across\n  OpenRouter, GitHub Copilot, Anthropic 1P, and AWS Bedrock.\n- **Benefit:** Engineers switch providers and rebuild studios without manual\n  template edits or credential leakage.\n- **Beneficiary:** The engineer as developer and as operator.\n\n## Maps to\n\nContext `cobuilder-priority`, `priority-dev/hosts/durable/provider_registry`,\n`priority-dev/hosts/durable/harness_profiles`,\n`priority-dev/hosts/durable/coding_harness`,\n`priority-dev/hosts/durable/model_settings`,\n`priority-dev/hosts/durable/secret_sharing`,\n`priority-dev/hosts/durable/stop_delivery`,\n`priority-dev/team_lead_extension/priority-board.ts`, and\n`priority-dev/tools/machines/lightning_studio/`.\n",
+    "maps_to": {
+      "context": "cobuilder-priority",
+      "modules": [
+        "priority-dev/hosts/durable/provider_registry",
+        "priority-dev/hosts/durable/harness_profiles",
+        "priority-dev/hosts/durable/coding_harness",
+        "priority-dev/hosts/durable/model_settings",
+        "priority-dev/hosts/durable/secret_sharing",
+        "priority-dev/hosts/durable/stop_delivery",
+        "priority-dev/team_lead_extension",
+        "priority-dev/tools/machines/lightning_studio"
+      ],
+      "rule": "No secret file or token enters the saved profile directory, and no module outside provider_registry hardcodes provider names or key variables."
+    },
+    "history": [
+      {
+        "state": "tentative",
+        "date": "2027-01-01",
+        "note": "Proposed program architecture for harness-profiles-and-providers covering Layer A profiles and Layer B four-provider auth."
+      }
+    ],
+    "related": [
+      "docs/architecture/designs/harness-profiles-and-providers/goal.json",
+      "docs/plans/harness-profiles-and-providers/02-architecture.md",
+      "docs/plans/harness-profiles-and-providers/04-slices.md"
+    ]
+  },
+  "ADR-0069": {
+    "id": "ADR-0069",
+    "title": "Native Durable tasks, watches, and Chord multiplayer in the host",
+    "state": "tentative",
+    "source_pr": null,
+    "problem": "The Durable host underuses pi-durable and chord. Seven setTimeout and setInterval loops plus one 250ms outbox poller reimplement durable scheduling. Production code scrapes internal SQLite tables and mirrors a private Board document. The web page polls full snapshots over HTTP, and prompt and tool composition uses manual string splices and object spreads.",
+    "decision": "Move all seven schedulers and the outbox poller onto defineTask with sleepUntil, background tasks, onWake, and observeCommits. Park approval gates with beforeTool hooks and api.memo. Replace SQLite scraping and private Board mirrors with official Durable and Board read APIs, conversation-scoped rewindable docs, UsageDoc, and DURABLE_TELEMETRY_SCHEMA. Replace HTTP polling with ConversationView watches and Chord contracts over WebSocket links. Replace prompt splices and tool spreads with section and wrapTool.",
+    "alternatives": [
+      {
+        "option": "Keep setTimeout and setInterval loops with manual defineDoc deadlines.",
+        "rejected_because": "Each loop duplicates persistence, drift handling, and shutdown cleanup that Durable tasks and onWake already guarantee."
+      },
+      {
+        "option": "Keep waiting_work_report SQLite table queries behind a thin wrapper.",
+        "rejected_because": "Reading internal tables and replaying Chord deltas couples the host to private storage schemas and blocks Durable and Board upgrades."
+      },
+      {
+        "option": "Build a custom WebSocket protocol instead of Chord contracts.",
+        "rejected_because": "Chord is already installed and provides typed state, derives, Principal admission, and WebSocket links."
+      },
+      {
+        "option": "Move team leads into Durable conversations instead of CodingHarnessAdapter.",
+        "rejected_because": "Team leads run inside bwrap sandboxes over pi --mode rpc under ADR-0058 and must keep host isolation."
+      }
+    ],
+    "forces": [
+      "priority-dev/hosts/durable pins @earendil-works/pi-durable@1.8.0, @earendil-works/chord@1.8.0, and @howaboua/pi-durable-board@0.13.0.",
+      "Only priority.held_post_press and priority.end_repeated_run use defineTask today, while seven timer schedulers and one 250ms interval poller run outside Durable.",
+      "Six production callers use waiting_work_report.ts to open Durable SQLite tables directly, and seat.ts mirrors private doc howaboua.agents.board.members.",
+      "All 26 custom defineDoc stores use scope session and disable checkpoints, and UsageDoc and DURABLE_TELEMETRY_SCHEMA sit unused.",
+      "The web page polls /api/state on a setTimeout loop while @earendil-works/chord sits unused as a runtime."
+    ],
+    "delivers": {
+      "capability": "Crash-safe durable scheduling, schema-safe reads, live multi-client sync, and clean package upgrades.",
+      "benefit": "Kills lose zero timers or gates, polling load disappears, and Durable and Board upgrade cleanly past 1.8.0 and 0.13.0.",
+      "beneficiary": [
+        "developer",
+        "operator"
+      ]
+    },
+    "body": "# ADR-0069: native Durable tasks, watches, and Chord multiplayer in the host\n\n## Context\n\n`priority-dev/hosts/durable` runs on `@earendil-works/pi-durable@1.8.0`, `@earendil-works/chord@1.8.0`, and `@howaboua/pi-durable-board@0.13.0`. Earlier programs built working features fast by adding Node timers, direct SQLite queries, HTTP polling, and prompt string replacements around Durable. Those shortcuts now create four structural gaps.\n\nFirst, only two `defineTask` tasks exist (`priority.held_post_press` and `priority.end_repeated_run`). Seven separate `setTimeout` and `setInterval` loops persist due times in `defineDoc` and re-arm on `start()`, plus a 250ms `setInterval` poller in `telegram_outbox.ts`. Second, `waiting_work_report.ts` opens Durable SQLite tables directly and replays `@earendil-works/chord/delta` for six production callers, while `seat.ts` mirrors private `howaboua.agents.board.members`. All 26 custom `defineDoc` stores use `scope: \"session\"`, while `UsageDoc` and `DURABLE_TELEMETRY_SCHEMA` sit unused. Third, the web UI polls `/api/state` via `setTimeout`, leaving `session.watch()` and `@earendil-works/chord` unused. Fourth, `oversight_host.ts` splices prompt rules by string `.replace()` and wraps board tools by object spread.\n\n## Decision\n\n**Durable tasks and approval hooks (D1).** Replace all seven Node timer schedulers with `defineTask` phase machines using `runtime.sleepUntil` and `tx.createTask(..., { background: true })`. Wire `HarnessOptions.onWake` into `keep_awake` and studio idle checks. Replace the 250ms `telegram_outbox.ts` poller with `harness.observeCommits` wakeups. Park approval gates (`HeldStart`, `HeldPost`, `steer_team_lead`) on `hook(ToolTask, { beforeTool })` with `api.memo` so a crash or kill never duplicates a start, post, or steer.\n\n**Official read model and telemetry state (D2).** Delete direct SQLite table scraping from production paths. Use `harness.snapshot`, `tx.scanDocuments`, `session.entries()`, and `ConversationView` across all six callers and `waiting_work_report`. Move per-conversation state to `scope: \"conversation\"` with `history: \"rewindable\"` and `fork: \"asOf\"` where forks apply. Remove the private `howaboua.agents.board.members` mirror from `seat.ts`. Enable `UsageDoc` and `DURABLE_TELEMETRY_SCHEMA` for orchestrator spend and content-free phase traces.\n\n**Live watch and Chord multiplayer (D3).** Replace HTTP polling in `web_gateway.ts` and `page_view.js` with push streams driven by `session.watch()` and `harness.observeCommits`. Model host and workspace views as `@earendil-works/chord` contracts (`local()`, `remote()`, `webSocketLink`, `self.derive`, `Principal` auth). Support multi-client browser, Telegram, and CLI sync with live streaming and `whenBusy: \"steer\"` co-steering under the Epic E1 grant guard.\n\n**Composition and upgrade path (D4).** Replace the `.replace(\"<!-- reply rules -->\", ...)` splice in `oversight_host.ts` with dynamic `section(...)` renders. Replace manual tool object spreads with `wrapTool(...)`. Keep team leads behind `CodingHarnessAdapter` (`pi --mode rpc` in `bwrap`). Add an upgrade compatibility test suite verifying clean decoupling from Durable and Board internals.\n\n## Consequences\n\n- **Positive:** crash and `SIGKILL` recovery relies on one tested Durable scheduler instead of seven ad-hoc timer stores.\n- **Positive:** polling disappears from `telegram_outbox.ts` and the web UI.\n- **Positive:** Durable and Board can upgrade past `1.8.0` and `0.13.0` without breaking SQLite queries or private doc mirrors.\n- **Constraint introduced:** no production file in `priority-dev/hosts/durable` may import `node:sqlite` to read Durable schema tables or define private Board doc schemas.\n- **Negative:** Chord contract bindings and `beforeTool` park migration add initial schema and migration tests that must pass before deployment.\n\n## Value delivered\n\n- **New capability:** crash-safe task scheduling, live multi-client push streaming, and content-free telemetry.\n- **Benefit:** zero duplicate starts or lost timers across restarts, instant UI updates, and safe package upgrades.\n- **Beneficiary:** the engineer as developer and as operator.\n\n## Maps to\n\nThe modules in the frontmatter. The slice plan `docs/plans/durable-native-leverage/04-slices.md` and epic designs `epic-D1-design.md` to `epic-D4-design.md` hold the work.\n",
+    "maps_to": {
+      "context": "cobuilder-priority",
+      "modules": [
+        "priority-dev/hosts/durable/provider_recovery",
+        "priority-dev/hosts/durable/stop_delivery",
+        "priority-dev/hosts/durable/attention_notification",
+        "priority-dev/hosts/durable/day_report",
+        "priority-dev/hosts/durable/keep_awake",
+        "priority-dev/hosts/durable/board_wake",
+        "priority-dev/hosts/durable/telegram_delivery",
+        "priority-dev/hosts/durable/waiting_work_report",
+        "priority-dev/hosts/durable/team_lead_board",
+        "priority-dev/hosts/durable/engineer_channels",
+        "priority-dev/hosts/durable/team_lead_oversight",
+        "priority-dev/hosts/durable/orchestrator_board"
+      ],
+      "rule": "No production host module may open Durable SQLite tables directly or read private Board docs. Team leads stay behind CodingHarnessAdapter."
+    },
+    "history": [
+      {
+        "state": "tentative",
+        "date": "2027-01-01",
+        "note": "Program design and blind rubrics authored for durable-native-leverage epics D1 to D4."
+      }
+    ],
+    "related": [
+      "docs/plans/durable-native-leverage/01-product.md",
+      "docs/plans/durable-native-leverage/04-slices.md",
+      "docs/architecture/designs/durable-native-leverage/goal.json"
+    ]
   }
 }

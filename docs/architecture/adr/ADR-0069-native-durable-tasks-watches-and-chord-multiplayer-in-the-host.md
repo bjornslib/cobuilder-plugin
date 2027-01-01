@@ -6,7 +6,7 @@ last_verified: 2027-01-01
 owner: bjoerns
 id: ADR-0069
 name: "Native Durable tasks, watches, and Chord multiplayer in the host"
-state: proposed
+state: tentative
 groups: [priority-dev, orchestration, durable]
 problem: "The Durable host underuses pi-durable and chord. Seven setTimeout and setInterval loops plus one 250ms outbox poller reimplement durable scheduling. Production code scrapes internal SQLite tables and mirrors a private Board document. The web page polls full snapshots over HTTP, and prompt and tool composition uses manual string splices and object spreads."
 decision: "Move all seven schedulers and the outbox poller onto defineTask with sleepUntil, background tasks, onWake, and observeCommits. Park approval gates with beforeTool hooks and api.memo. Replace SQLite scraping and private Board mirrors with official Durable and Board read APIs, conversation-scoped rewindable docs, UsageDoc, and DURABLE_TELEMETRY_SCHEMA. Replace HTTP polling with ConversationView watches and Chord contracts over WebSocket links. Replace prompt splices and tool spreads with section and wrapTool."
@@ -33,7 +33,7 @@ related_decisions:
   - {type: is-related-to, target: ADR-0067}
 related_concerns: []
 history:
-  - { state: proposed, date: 2027-01-01, note: "Program design and blind rubrics authored for durable-native-leverage epics D1 to D4." }
+  - { state: tentative, date: 2027-01-01, note: "Program design and blind rubrics authored for durable-native-leverage epics D1 to D4." }
 maps_to:
   context: cobuilder-priority
   modules:

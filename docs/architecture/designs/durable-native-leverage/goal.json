@@ -10,7 +10,7 @@
     "ADR-0067"
   ],
   "created": "2027-01-01",
-  "stage": "proposed",
+  "stage": "backlog",
   "outcome": "The Durable host replaces custom timers, SQLite table scraping, private Board mirrors, HTTP polling, and manual prompt or tool wrappers with native pi-durable and chord primitives. Kills lose zero scheduled wakes or approval gates, the web page and Telegram receive push updates, and the host upgrades cleanly past pi-durable 1.8.0 and pi-durable-board 0.13.0.",
   "done_when": [
     "All seven Node timer schedulers and the 250ms telegram_outbox poller run as native defineTask phase machines, sleepUntil waits, onWake hooks, or observeCommits listeners.",
