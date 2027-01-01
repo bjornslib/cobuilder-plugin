@@ -1,17 +1,11 @@
-import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { copyFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { promisify } from "node:util";
-import type { GitResult } from "./repo_mirror.ts";
+import { bindGit, localGit, type BoundGit, type GitRun } from "./git_push.ts";
 
-export { pushLeadBranch, pushLeadWork, type PushOutcome } from "./git_push.ts";
-
-const execFileAsync = promisify(execFile);
-
-/** Runs ONE git command with optional working directory and environment overrides. */
-export type GitRun = (args: string[], o?: { cwd?: string; env?: Record<string, string> }) => Promise<GitResult>;
+export { behindNotice, behindNoticesForLead, commitsBehind, type BehindCheck } from "./git_behind.ts";
+export { pushLeadBranch, pushLeadWork, type GitRun, type PushOutcome } from "./git_push.ts";
 
 /** Metadata of a detached WIP snapshot stored under `refs/priority/wip/<childId>/<seq>`. */
 export type WipSnapshot = { ref: string; treeHash: string; dirtyFiles: number };
@@ -22,16 +16,6 @@ const WIP_IDENTITY: Record<string, string> = {
 	GIT_COMMITTER_NAME: "priority-wip",
 	GIT_COMMITTER_EMAIL: "wip@priority.local",
 };
-
-type BoundGit = (args: string[], env?: Record<string, string>) => Promise<GitResult>;
-
-function bindGit(git: GitRun, workDir?: string): BoundGit {
-	return (args, env) => {
-		const fullArgs = workDir === undefined ? args : ["-C", workDir, ...args];
-		if (workDir === undefined && env === undefined) return git(fullArgs);
-		return git(fullArgs, { ...(workDir === undefined ? {} : { cwd: workDir }), ...(env === undefined ? {} : { env }) });
-	};
-}
 
 async function mustGit(run: BoundGit, args: string[], env?: Record<string, string>): Promise<string> {
 	const result = await run(args, env);
@@ -48,26 +32,6 @@ async function resolveIndexPath(run: BoundGit, workDir?: string): Promise<string
 	if (workDir !== undefined) return resolve(workDir, raw);
 	const top = await run(["rev-parse", "--show-toplevel"]);
 	return top.code === 0 ? resolve(top.stdout.trim(), raw) : null;
-}
-
-function localGit(workDir: string): GitRun {
-	return async (args, o) => {
-		try {
-			const { stdout, stderr } = await execFileAsync("git", args, {
-				cwd: o?.cwd ?? workDir,
-				env: o?.env === undefined ? process.env : { ...process.env, ...o.env },
-				encoding: "utf8",
-			});
-			return { code: 0, stdout, stderr };
-		} catch (error) {
-			const failed = error as { code?: unknown; stdout?: string; stderr?: string };
-			return {
-				code: typeof failed.code === "number" ? failed.code : 1,
-				stdout: failed.stdout ?? "",
-				stderr: failed.stderr ?? "",
-			};
-		}
-	};
 }
 
 async function nextWipSeq(git: GitRun, workDir: string, childId: string): Promise<number> {

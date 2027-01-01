@@ -65,7 +65,7 @@ import { type EngineerGrant, engineerGrant } from "../secret_sharing/engineer_gr
 import { readConfig } from "../host_config/config_file.ts";
 import type { ModelCheck } from "../host_config/model_check.ts";
 import { assertRepoListed } from "../host_config/repo_list.ts";
-import { pushLeadWork, saveLeadWip } from "../repo_workspace/git_sync.ts";
+import { behindNoticesForLead, pushLeadWork, saveLeadWip } from "../repo_workspace/git_sync.ts";
 import { repoFromLink, repoKey, repoOf } from "../repo_workspace/repo_goal.ts";
 import { checkVaultHolds, learnSecrets, learnWholeVault, secretNames } from "../secret_sharing/secret_vault.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
@@ -332,7 +332,9 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		harness: currentHarness,
 		route: {
 			async steer(childId, text) {
-				const answer = await route.steer(childId, text);
+				const notices = await behindNoticesForLead(route.workFolder?.(childId), childId).catch(() => []);
+				const steeredText = notices.length > 0 ? `${text}\n${notices.join("\n")}` : text;
+				const answer = await route.steer(childId, steeredText);
 				if (answer === "queued") await exits.withdraw(childId);
 				return answer;
 			},

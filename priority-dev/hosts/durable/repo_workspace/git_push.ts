@@ -16,16 +16,17 @@ export type PushOutcome =
 	| { state: "blocked-secret"; findings: SecretFinding[] }
 	| { state: "refused-main"; branch: string };
 
-type BoundGit = (args: string[]) => Promise<GitResult>;
+export type BoundGit = (args: string[], env?: Record<string, string>) => Promise<GitResult>;
 
-function bindGit(git: GitRun, workDir?: string): BoundGit {
-	return (args) => {
+export function bindGit(git: GitRun, workDir?: string): BoundGit {
+	return (args, env) => {
 		const fullArgs = workDir === undefined ? args : ["-C", workDir, ...args];
-		return workDir === undefined ? git(fullArgs) : git(fullArgs, { cwd: workDir });
+		if (workDir === undefined && env === undefined) return git(fullArgs);
+		return git(fullArgs, { ...(workDir === undefined ? {} : { cwd: workDir }), ...(env === undefined ? {} : { env }) });
 	};
 }
 
-function localGit(workDir: string): GitRun {
+export function localGit(workDir: string): GitRun {
 	return async (args, o) => {
 		try {
 			const { stdout, stderr } = await execFileAsync("git", args, {
@@ -64,7 +65,7 @@ async function resolveBase(run: BoundGit, branch: string, defaultBranch: string)
 	return null;
 }
 
-async function resolveDefaultBranch(run: BoundGit): Promise<string> {
+export async function resolveDefaultBranch(run: BoundGit): Promise<string> {
 	const sym = await run(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"]);
 	if (sym.code === 0) {
 		const name = sym.stdout.trim().replace(/^origin\//, "");
