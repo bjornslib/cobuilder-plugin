@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { StringDecoder } from "node:string_decoder";
 import type { CodingHarnessAdapter, LeadSignal } from "../coding_harness/coding_harness.ts";
 import { runDoneCheck } from "../done_check/done_check.ts";
+import type { WorkspaceMode } from "../goal_delivery/launch_spec.ts";
 import { repoOf } from "../repo_workspace/repo_goal.ts";
 import { TOKEN_NAME } from "../repo_workspace/repo_git.ts";
 import { type LaunchOptions, teamLeadArgv } from "../secret_sharing/team_lead_launch.ts";
@@ -40,7 +41,9 @@ export type RouteOptions = {
 };
 
 /** One team lead. `token` names its live process, so that a replaced process can no longer speak for it. A lead with `noRestart` never starts again. `model` and `subAgentModel` are the ones chosen at its start. */
-type Lead = { sessionFile: string; workDir: string; secrets: string[]; noRestart?: string; model: string | undefined; subAgentModel: string | undefined; process: LeadProcess | undefined; token: object; turnRunning: boolean; restarting?: boolean; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void>; meter: LeadMeter };
+type Lead = { sessionFile: string; workDir: string; secrets: string[]; noRestart?: string; model: string | undefined; subAgentModel: string | undefined; readOnlyWorkDir?: boolean; process: LeadProcess | undefined; token: object; turnRunning: boolean; restarting?: boolean; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void>; meter: LeadMeter };
+
+const GITHUB_TOKEN_NAMES = new Set([TOKEN_NAME, "GH_TOKEN", "GITHUB_TOKEN"]);
 
 /** The state of one route: its options, its team leads, the stop handlers, and the board. A `closing` route starts no process and writes to none. */
 type Hub = { options: RouteOptions; leads: Map<string, Lead>; handlers: StopHandlers; board: TeamLeadBoard | undefined; closing: boolean; exit?: (exit: { childId: string }) => void | Promise<void> };
@@ -79,7 +82,7 @@ function leadArgv(options: RouteOptions, lead: Lead): string[] {
 		const command = codingHarness.leadCommand({ sessionFile: lead.sessionFile, agentDir: "", model, extraArgs: options.extraArgs ?? [], sandboxed: false, board: false });
 		return [codingHarness.program, ...command.args];
 	}
-	return teamLeadArgv({ ...options.launch, names: lead.secrets, sessionFile: lead.sessionFile, workDir: lead.workDir, boardExtension: options.jobsRoot !== undefined, codingHarness, model, subAgentModel: lead.subAgentModel });
+	return teamLeadArgv({ ...options.launch, names: lead.secrets, sessionFile: lead.sessionFile, workDir: lead.workDir, boardExtension: options.jobsRoot !== undefined, codingHarness, model, subAgentModel: lead.subAgentModel, ...(lead.readOnlyWorkDir ? { readOnlyWorkDir: true } : {}) });
 }
 
 /** Start the coding harness on the session file of `lead`. Signals come only from the newest process of the lead. */
@@ -176,14 +179,34 @@ async function closeRoute(hub: Hub): Promise<void> {
 	await killMarked(hub.options.machine.ports, childIds).catch((error: unknown) => report(hub, error, childIds.join(", ")));
 }
 
-function newLead(o: Pick<Lead, "sessionFile" | "workDir" | "secrets" | "noRestart" | "model" | "subAgentModel">): Lead {
+function newLead(o: Pick<Lead, "sessionFile" | "workDir" | "secrets" | "noRestart" | "model" | "subAgentModel" | "readOnlyWorkDir">): Lead {
 	return { ...o, process: undefined, token: {}, turnRunning: false, steers: [], stops: Promise.resolve(), meter: leadMeter() };
+}
+
+function resolveWorkDir(hub: Hub, childId: string, startOptions: StartOptions): { workDir: string; shared: boolean } {
+	const workspace = startOptions?.workspace;
+	const shared = workspace === "shared-one-writer" || workspace === "shared-multi-writer";
+	if (!shared && startOptions?.sharedWith === undefined) {
+		return { workDir: startOptions?.workFolder ?? jobFolders(hub.options, childId).workDir, shared: false };
+	}
+	if (startOptions?.workFolder !== undefined) {
+		if (startOptions.workFolder === "") throw new Error("Shared target has no workFolder");
+		return { workDir: startOptions.workFolder, shared: true };
+	}
+	const targetId = startOptions?.sharedWith;
+	if (targetId === undefined || targetId.trim() === "") throw new Error(`sharedWith is required when workspace is ${workspace ?? "shared"}`);
+	const target = hub.leads.get(targetId);
+	if (target === undefined || target.workDir === "") throw new Error(`Unknown sharedWith target: ${targetId}`);
+	return { workDir: target.workDir, shared: true };
 }
 
 async function startLead(hub: Hub, task: string, startOptions: StartOptions): ReturnType<TeamLeadRoute["start"]> {
 	const { options } = hub;
 	const childId = `team-lead-${randomUUID()}`;
-	const secrets = startOptions?.secrets ?? secretNames(task);
+	const readOnlyWorkDir = startOptions?.workspace === "shared-one-writer" || startOptions?.access === "read";
+	const rawSecrets = startOptions?.secrets ?? secretNames(task);
+	const secrets = readOnlyWorkDir ? rawSecrets.filter((name) => !GITHUB_TOKEN_NAMES.has(name)) : rawSecrets;
+	const { workDir, shared } = resolveWorkDir(hub, childId, startOptions);
 	const chosen = startOptions?.model;
 	// Before anything is made, so that a refused model starts nothing.
 	if (chosen !== undefined) await checkModel({ ports: options.machine.ports, codingHarness: options.codingHarness, model: chosen, launch: options.launch, names: secrets });
@@ -192,19 +215,22 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
 	const repoSetting = options.repos === undefined || options.launch === undefined ? undefined : { repos: reposOn(options.repos.reposRoot, options.machine), launch: options.launch };
 	const repo = repoSetting === undefined ? undefined : repoOf(task);
 	const check = startOptions?.check !== undefined;
-	if (check && repo === undefined) throw new Error("A check runs only for a repo job, on a host with --sandbox and --repos-root, so no team lead started.");
-	const { jobDir, workDir } = jobFolders(options, childId);
+	if (check && (repo === undefined || shared)) throw new Error("A check runs only for a repo job, on a host with --sandbox and --repos-root, so no team lead started.");
+	const { jobDir } = jobFolders(options, childId);
 	const sessionDir = jobDir === undefined ? options.sessionDir : posix.join(jobDir, "session");
 	if (jobDir !== undefined) {
-		await options.machine.makeFolder(workDir);
+		if (!shared) await options.machine.makeFolder(workDir);
 		await options.machine.makeFolder(sessionDir);
 	}
 	const sessionFile = options.codingHarness.sessionFile(sessionDir, childId);
-	const lead = newLead({ sessionFile, workDir, secrets: repo === undefined || startOptions?.access === "read" ? secrets : [...new Set([...secrets, TOKEN_NAME])], model: chosen ?? hostModel(options), subAgentModel });
-	const baseCommit = repoSetting === undefined || repo === undefined ? undefined : await prepareRepo(repoSetting, { repo, childId, sessionFile, workDir, check });
+	const leadSecrets = repo === undefined || readOnlyWorkDir ? secrets : [...new Set([...secrets, TOKEN_NAME])];
+	const lead = newLead({ sessionFile, workDir, secrets: leadSecrets, model: chosen ?? hostModel(options), subAgentModel, ...(readOnlyWorkDir ? { readOnlyWorkDir } : {}) });
+	const baseCommit = !shared && repoSetting !== undefined && repo !== undefined
+		? await prepareRepo(repoSetting, { repo, childId, sessionFile, workDir, check, readOnly: startOptions?.access === "read", baseCommit: startOptions?.baseCommit })
+		: startOptions?.baseCommit;
 	const process = await launch(hub, childId, lead);
 	hub.leads.set(childId, lead);
-	const started = { childId, sessionFile, secrets: lead.secrets, model: lead.model, ...(subAgentModel === undefined ? {} : { subAgentModel }), ...(baseCommit === undefined ? {} : { baseCommit }) };
+	const started = { childId, sessionFile, secrets: lead.secrets, model: lead.model, ...(subAgentModel === undefined ? {} : { subAgentModel }), ...(baseCommit === undefined ? {} : { baseCommit }), workFolder: workDir };
 	await startOptions?.onStarted?.(started);
 	const note = startOptions?.note;
 	process.write(options.codingHarness.taskLine(note === undefined ? task : `${task}\n\n${note}`));
@@ -287,8 +313,12 @@ export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 			refuseSteers(lead);
 			lead.meter.gone();
 		},
-		async adopt({ childId, sessionFile, secrets, noRestart, model, subAgentModel }) {
-			if (!hub.leads.has(childId)) hub.leads.set(childId, newLead({ sessionFile, workDir: jobFolders(options, childId).workDir, secrets: [...secrets], noRestart, model, subAgentModel }));
+		async adopt({ childId, sessionFile, secrets, noRestart, model, subAgentModel, workFolder, workspace, access }) {
+			if (!hub.leads.has(childId)) {
+				const readOnlyWorkDir = workspace === "shared-one-writer" || access === "read";
+				const kept = readOnlyWorkDir ? secrets.filter((name) => !GITHUB_TOKEN_NAMES.has(name)) : [...secrets];
+				hub.leads.set(childId, newLead({ sessionFile, workDir: workFolder ?? jobFolders(options, childId).workDir, secrets: kept, noRestart, model, subAgentModel, ...(readOnlyWorkDir ? { readOnlyWorkDir } : {}) }));
+			}
 		},
 		close: () => closeRoute(hub),
 		async runCheck(childId, command) {

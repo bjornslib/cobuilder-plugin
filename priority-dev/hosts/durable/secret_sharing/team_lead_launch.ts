@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 import type { CodingHarnessAdapter, HarnessCommand } from "../coding_harness/coding_harness.ts";
+import type { AccessMode } from "../goal_delivery/launch_spec.ts";
 import { SECRET_NAME } from "./secret_vault.ts";
 import { teamLeadAgentDir } from "../team_lead_sandbox/team_lead_sandbox.ts";
+
+const GITHUB_TOKEN_NAMES = new Set(["GITHUB_PERSONAL_ACCESS_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"]);
 
 /** The optional bubblewrap settings for one team lead. `writable` folders are bound read-write. */
 export type SandboxSetting = { readOnly: string[]; nvmDir: string; agentTemplateDir: string; writable?: string[] };
@@ -36,8 +39,9 @@ function checkedNames(kind: string, names: string[]): string[] {
  * `modelKeyEnv` go there too, except for a team lead with the board extension: its provider keys go on a pipe (file descriptor 3).
  * The script writes each of `files` before the program starts.
  */
-function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; codingHarness: CodingHarnessAdapter; files: HarnessCommand["files"]; workDir?: string; sessionFile?: string; folder?: string; inspector?: boolean; childId?: string }): string[] {
-	const names = checkedNames("The secret name", o.names);
+function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; codingHarness: CodingHarnessAdapter; files: HarnessCommand["files"]; workDir?: string; sessionFile?: string; folder?: string; inspector?: boolean; childId?: string; readOnlyWorkDir?: boolean; access?: AccessMode }): string[] {
+	const readOnlyWork = o.readOnlyWorkDir === true || o.access === "read";
+	const names = checkedNames("The secret name", readOnlyWork ? o.names.filter((name) => !GITHUB_TOKEN_NAMES.has(name)) : o.names);
 	const keys = checkedNames("The model key name", o.modelKeyEnv);
 	const sandbox = o.sandbox;
 	const files = o.files.flatMap(({ path, text }) => [path, text]);
@@ -46,7 +50,7 @@ function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; codi
 	const metadata = sandbox === undefined
 		? o.inspector ? ["3", o.folder as string] : ["0"]
 		: [
-				o.inspector ? "2" : "1",
+				o.inspector ? "2" : readOnlyWork ? "5" : "1",
 				String(sandbox.readOnly.length),
 				...sandbox.readOnly,
 				String((sandbox.writable ?? []).length),
@@ -67,7 +71,7 @@ function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; codi
  * A sandboxed lead gets the board extension in its own agent folder, where its harness finds it. A lead with no sandbox uses the agent folder
  * of the machine, so with `boardExtension` its harness is given the file on its command line, and no other session on the machine gets the tool.
  */
-export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: string; workDir?: string; boardExtension?: boolean; codingHarness: CodingHarnessAdapter; model?: string; subAgentModel?: string }): string[] {
+export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: string; workDir?: string; boardExtension?: boolean; codingHarness: CodingHarnessAdapter; model?: string; subAgentModel?: string; readOnlyWorkDir?: boolean; access?: AccessMode }): string[] {
 	const codingHarness = o.codingHarness;
 	const sandboxed = o.sandbox !== undefined;
 	const command = codingHarness.leadCommand({

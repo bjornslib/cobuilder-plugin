@@ -27,7 +27,7 @@ export function reposOn(reposRoot: string, machine: TeamLeadMachine): ReposSetti
  * Make or update the host's mirror of `repo`, then make this job's own clone on `pl/<childId>`. Each git command runs in a sandbox.
  * With `check`, it also makes the base clone of the done check at `<jobDir>/check/base`, with no token, and gives the commit that it holds.
  */
-export async function prepareRepo(setting: { repos: ReposSetting; launch: LaunchOptions }, o: { repo: RepoRef; childId: string; sessionFile: string; workDir: string; check: boolean }): Promise<string | undefined> {
+export async function prepareRepo(setting: { repos: ReposSetting; launch: LaunchOptions }, o: { repo: RepoRef; childId: string; sessionFile: string; workDir: string; check: boolean; readOnly?: boolean; baseCommit?: string }): Promise<string | undefined> {
 	const { repos, launch: sandboxed } = setting;
 	const mirror = mirrorPath(repos.reposRoot, o.repo);
 	const gitAs = (use: "mirror" | "job", workDir?: string): GitRun => async (args) => {
@@ -36,7 +36,7 @@ export async function prepareRepo(setting: { repos: ReposSetting; launch: Launch
 		return { code: run.exitCode, stdout: run.stdout, stderr: run.stderr };
 	};
 	const { defaultBranch } = await ensureMirror(gitAs("mirror"), { reposRoot: repos.reposRoot, repo: o.repo, exists: (path) => repos.exists(path) });
-	await cloneJob(gitAs("job"), { mirror, workDir: o.workDir, branch: `pl/${o.childId}`, defaultBranch, url: repoUrl(o.repo) });
+	await cloneJob(gitAs("job"), { mirror, workDir: o.workDir, branch: `pl/${o.childId}`, defaultBranch, url: repoUrl(o.repo), readOnly: o.readOnly, baseCommit: o.baseCommit });
 	if (!o.check) return undefined;
 	const checkDir = posix.join(posix.dirname(o.workDir), "check");
 	await repos.ports.run(["mkdir", "-p", checkDir], { cwd: ".", timeoutMs: 60_000 });

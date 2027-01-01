@@ -23,7 +23,8 @@ name: "cobuilder-priority: a live reader of session stops, with a pane for marks
 # Checked on 2027-01-01 (HEAD acd6a326): updated verified_at and edges for ensemble-shapes Slice 11 (repo_workspace/git_sync.ts, non-destructive WIP snapshots via temporary GIT_INDEX_FILE, wired into deliver_stop, take_down_tool, and oversight_host).
 # Checked on 2027-01-01 (HEAD e92516c8): updated verified_at and edges for ensemble-shapes Slice 12 (repo_workspace/secret_scan.ts, repo_workspace/git_push.ts, repo_workspace/git_sync.ts guarded pushLeadBranch/pushLeadWork, secret_redaction knownValues, secret-push-blocked attention item, wired into deliver_stop, take_down_tool, oversight_host, and agents/team_lead.md).
 # Checked on 2027-01-01 (HEAD 23410ecc): updated verified_at and edges for ensemble-shapes Slice 13 (repo_workspace/git_behind.ts, repo_workspace/git_sync.ts re-exports, deduplicated localGit/bindGit in git_push.ts, behindNoticesForLead wired into oversight_host steer delivery, and agents/team_lead.md self-merge instructions).
-verified_at: 23410eccb541344c6161616286a29d9ff289d2b3
+# Checked on 2027-01-01 (HEAD 0789f8e8): updated verified_at and edges for ensemble-shapes Slice 14 (workspace modes, read-only fixed-commit clones in repo_mirror.ts/job_repo.ts, readOnlyWorkDir in sandbox_argv.ts/team_lead_launch.ts/team_lead_launch.sh, sharedWith resolution and push suppression in rpc_team_lead_route.ts/oversight_host.ts/take_down_tool.ts, allTeamLeadRecords in team_lead_records.ts, and shared-folder writer rule in agents/team_lead.md).
+verified_at: 0789f8e88ccc69ad78018164a84f0bb1fe135d87
 
 public_interface:
   - "priority-dev/hosts/claude-code/.claude-plugin/plugin.json (userConfig: priority_dev_dir, program, timeout_seconds, llm_api_key)"
@@ -340,8 +341,8 @@ modules:
     path: priority-dev/hosts/durable/stop_delivery/rpc_team_lead_route.ts
     public_interface: [createRpcTeamLeadRoute, ReposSetting, RouteOptions]
     allowed_inbound: [durable_web_page_host]
-    allowed_outbound: [durable_coding_harness, durable_done_check, durable_team_lead_route, durable_repo_git, durable_repo_goal, durable_repo_mirror, durable_secret_vault, durable_team_lead_launch, host_ports, durable_board_dialog, durable_team_lead_board_contract, durable_model_check, durable_lead_processes]
-    rule: "Route R2a. adopt takes the stored record of a lead of an earlier host run with no process, and running tells whether its process lives. Starts `pi --mode rpc --session <file>` on the second machine through pi-env openProcess, reads agent_settled on stdout, writes steer lines on stdin. The only file of this record that calls openProcess. It answers each board dialog of a team lead with board_dialog, on the pipe that asked and only while that process lives. A lead with no sandbox and a jobsRoot is told to load the board extension. A restart keeps the model of the start, and model_check looks for it in a model list first; a record with no model takes the model of the host. A sandboxed team lead gets its own folders, and a goal that names repo:owner/name gets a mirror and a worktree. web_page_host and the route trial probe (probes/route_choice, outside this record) build it."
+    allowed_outbound: [durable_coding_harness, durable_done_check, durable_launch_spec, durable_team_lead_route, durable_repo_git, durable_repo_goal, durable_repo_mirror, durable_secret_vault, durable_team_lead_launch, host_ports, durable_board_dialog, durable_team_lead_board_contract, durable_model_check, durable_lead_processes]
+    rule: "Route R2a. adopt takes the stored record of a lead of an earlier host run with no process, and running tells whether its process lives. Starts `pi --mode rpc --session <file>` on the second machine through pi-env openProcess, reads agent_settled on stdout, writes steer lines on stdin. The only file of this record that calls openProcess. It answers each board dialog of a team lead with board_dialog, on the pipe that asked and only while that process lives. A lead with no sandbox and a jobsRoot is told to load the board extension. A restart keeps the model of the start, and model_check looks for it in a model list first; a record with no model takes the model of the host. A sandboxed team lead gets its own folders, and a goal that names repo:owner/name gets a mirror and a clone (or detached fixed-commit clone when access is read). Shared workspace modes (shared-one-writer, shared-multi-writer) reuse the target lead's workFolder and refuse unknown sharedWith targets; shared-one-writer and access: read mount workDir read-only and strip GitHub tokens. web_page_host and the route trial probe (probes/route_choice, outside this record) build it."
   - id: durable_session_transcript_tool
     path: priority-dev/hosts/durable/transcript_lookup/session_transcript_tool.ts
     public_interface: [sessionTranscript]
@@ -710,10 +711,10 @@ modules:
     rule: "Leaf. PURE: the repo that a goal names as repo:owner/name."
   - id: durable_repo_mirror
     path: priority-dev/hosts/durable/repo_workspace/repo_mirror.ts
-    public_interface: [GitResult, GitRun, mirrorPath, ensureMirror, addWorktree]
+    public_interface: [GitResult, GitRun, mirrorPath, repoUrl, ensureMirror, cloneBase, cloneJob]
     allowed_inbound: [durable_rpc_team_lead_route, durable_git_push]
     allowed_outbound: [durable_repo_goal]
-    rule: "One shared bare mirror for each repo and one worktree for each job, through a GitRun port. Calls on one mirror run one after the other."
+    rule: "One shared bare mirror for each repo and one clone for each job, through a GitRun port; cloneJob supports readOnly detached-HEAD checkouts at baseCommit or origin/<defaultBranch>. Calls on one mirror run one after the other."
   - id: durable_secret_scan
     path: priority-dev/hosts/durable/repo_workspace/secret_scan.ts
     public_interface: [SecretFinding, scanCommitDiff]
@@ -874,8 +875,8 @@ modules:
     path: priority-dev/hosts/durable/secret_sharing/team_lead_launch.ts
     public_interface: [SandboxSetting, LaunchOptions, teamLeadArgv, inspectorArgv, gitArgv, modelListArgv, TEAM_LEAD_MARK]
     allowed_inbound: [durable_model_check, durable_oversight_host, durable_repo_git, durable_rpc_team_lead_route, durable_web_page_host, durable_workspace_inspection, durable_workspace_inspection_tool, durable_oversight_tools, durable_config_model_check, durable_lead_processes, durable_team_file]
-    allowed_outbound: [durable_coding_harness, durable_secret_vault, durable_team_lead_sandbox, OUT:priority-dev/team_lead_extension/priority-board.ts]
-    rule: "The argv of a team lead, an inspector, or a git command with only the named secrets, through team_lead_launch.sh (read as text). It also reads team_lead_extension/priority-board.ts as text, and the script writes it into the agent folder of a sandboxed lead, or of a lead with boardExtension (then given with -e)."
+    allowed_outbound: [durable_coding_harness, durable_launch_spec, durable_secret_vault, durable_team_lead_sandbox, OUT:priority-dev/team_lead_extension/priority-board.ts]
+    rule: "The argv of a team lead, an inspector, or a git command with only the named secrets, through team_lead_launch.sh (read as text). It also reads team_lead_extension/priority-board.ts as text, and the script writes it into the agent folder of a sandboxed lead, or of a lead with boardExtension (then given with -e). When readOnlyWorkDir or access is read, it strips GitHub tokens and binds workDir read-only (--ro-bind)."
   - id: durable_sub_agent_files
     path: priority-dev/hosts/durable/coding_harness/pi/sub_agents/sub_agent_files.ts
     public_interface: [subAgentFiles]
@@ -887,7 +888,7 @@ modules:
     public_interface: [sandboxArgv]
     allowed_inbound: [durable_scenario_ports, durable_team_lead_sandbox]
     allowed_outbound: []
-    rule: "Leaf. PURE: the bubblewrap argv of one team lead."
+    rule: "Leaf. PURE: the bubblewrap argv of one team lead (mounting workDir read-only with --ro-bind when readOnlyWorkDir is true)."
   - id: durable_team_lead_agent_dir
     path: priority-dev/hosts/durable/team_lead_sandbox/team_lead_agent_dir.ts
     public_interface: [teamLeadAgentDir]
@@ -1052,7 +1053,7 @@ modules:
     rule: "Sends one quoted, redacted board-pending input for each team lead with an outcome that the orchestrator does not have, then marks those outcomes. Engine-bound (pi-durable types)."
   - id: durable_team_lead_records
     path: priority-dev/hosts/durable/team_lead_registry/team_lead_records.ts
-    public_interface: [saveTeamLeadRecord, teamLeadRecord, markLeadStopped, leadModel, leadModels, saveLeadModel, saveCheckResult, adoptTeamLeads, grantResetText, GrantReset, saveSilentReported, reportedSilent, noRestartOf, setLeadsNoRestart]
+    public_interface: [saveTeamLeadRecord, teamLeadRecord, allTeamLeadRecords, markLeadStopped, leadModel, leadModels, saveLeadModel, saveCheckResult, adoptTeamLeads, grantResetText, GrantReset, saveSilentReported, reportedSilent, noRestartOf, setLeadsNoRestart]
     allowed_inbound: [durable_oversight_host, durable_silent_watch, durable_stop_check, durable_goal_spend, durable_stop_at_target, durable_take_down_tool]
     allowed_outbound: [durable_team_lead_route, durable_done_check]
     rule: "The Durable document priority.team_lead_records. A later host run gives each stored lead to the route and starts no process. Engine-bound (pi-durable, chord)."

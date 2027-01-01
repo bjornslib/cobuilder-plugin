@@ -50,7 +50,7 @@ import { catchUpTeamLeads } from "../team_lead_registry/missed_work.ts";
 import { checkLeadName, freeLeadName } from "../team_lead_registry/lead_names.ts";
 import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.ts";
 import { providerRecovery, type RecoveryTimer } from "../provider_recovery/provider_recovery.ts";
-import { adoptTeamLeads, grantResetText, leadModel, leadModels, noRestartOf, saveLeadModel, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
+import { adoptTeamLeads, allTeamLeadRecords, grantResetText, leadModel, leadModels, noRestartOf, saveLeadModel, saveTeamLeadRecord, teamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
 import { NoRestartError } from "../stop_delivery/team_lead_route.ts";
 import { DEFAULT_MODELS } from "../model_settings/host_models.ts";
 import { redactModels, type Redactor } from "../secret_sharing/secret_redaction.ts";
@@ -227,13 +227,15 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	};
 	const redact = (value: string) => options.secrets?.redactor.redact(value) ?? value;
 	let leadBoard: ReturnType<typeof teamLeadBoard> | undefined;
-	const remember = ({ childId, sessionFile, task, startedAt, goal, goalId, check, checkResult, name = freeLeadName(undefined, childId, memory.names.values()) }: TeamLeadRecord) => {
+	const remember = ({ childId, sessionFile, task, startedAt, goal, goalId, check, checkResult, workspace, access, name = freeLeadName(undefined, childId, memory.names.values()) }: TeamLeadRecord) => {
 		memory.refs.set(childId, { route: "R2a", sessionFile });
 		memory.started.set(childId, { childId, task, startedAt });
 		memory.names.set(childId, name);
 		if (goal !== undefined) memory.goals.set(childId, goal);
 		if (goalId !== undefined) memory.goalIds.set(childId, goalId);
 		if (check !== undefined) memory.checks.set(childId, { command: check, ...(checkResult === undefined ? {} : { result: checkResult }) });
+		if (workspace !== undefined) memory.workspaces.set(childId, workspace);
+		if (access !== undefined) memory.accesses.set(childId, access);
 	};
 	const fileConfig = () => (options.configFile === undefined ? undefined : readConfig(options.configFile));
 	const isListedRepo = (read: ReturnType<typeof fileConfig>, key: string) => {
@@ -259,18 +261,42 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		const repo = repoOf(task);
 		if (read !== undefined && repo !== undefined) assertRepoListed(read, repo);
 	};
+	const GITHUB_TOKEN_NAMES = new Set(["GITHUB_PERSONAL_ACCESS_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"]);
+	const resolveSharedWorkFolder = async (workspace: WorkspaceMode | undefined, sharedWith: string | undefined): Promise<string | undefined> => {
+		const shared = workspace === "shared-one-writer" || workspace === "shared-multi-writer";
+		if (!shared && sharedWith === undefined) return undefined;
+		if (sharedWith === undefined || sharedWith.trim() === "") throw new Error(`sharedWith is required when workspace is ${workspace ?? "shared"}`);
+		const byId = memory.started.has(sharedWith) ? sharedWith : undefined;
+		const byName = [...memory.names].find(([, name]) => name === sharedWith)?.[0];
+		let targetId = byId ?? byName;
+		let targetRecord: Readonly<TeamLeadRecord> | undefined;
+		if (targetId === undefined) {
+			const records = await allTeamLeadRecords(currentHarness());
+			targetRecord = records.find((record) => record.childId === sharedWith || record.name === sharedWith);
+			targetId = targetRecord?.childId;
+		}
+		if (targetId === undefined) throw new Error(`Unknown sharedWith target: ${sharedWith}`);
+		const direct = route.workFolder?.(targetId);
+		const folder = direct ?? (targetRecord ?? (await teamLeadRecord(currentHarness(), targetId)))?.workFolder;
+		if (folder === undefined || folder === "") throw new Error(`Team lead ${sharedWith} has no workFolder`);
+		return folder;
+	};
 	const startNamed = async (task: string, inputNames: string[] = [], { name: requested, note, goal, goalId, check, model: chosen, role, models, workspace, sharedWith, access, baseCommit: askedBaseCommit, read = fileConfig() }: { name?: string; note?: string; goal?: string | undefined; goalId?: string | undefined; check?: string | undefined; model?: string; role?: string; models?: string[]; workspace?: WorkspaceMode; sharedWith?: string; access?: AccessMode; baseCommit?: string; read?: ReturnType<typeof readConfig> } = {}) => {
 		const { teamLead: configured, subAgent } = read?.config.models ?? {};
 		const teamLead = chosen ?? models?.[0] ?? configured;
 		checkLeadName(requested);
 		assertTaskListed(task, read);
-		const names = [...new Set([...secretNames(task), ...inputNames])];
+		const sharedWorkFolder = await resolveSharedWorkFolder(workspace, sharedWith);
+		const isReadOnly = access === "read" || workspace === "shared-one-writer";
+		const rawNames = [...new Set([...secretNames(task), ...inputNames])];
+		const names = isReadOnly ? rawNames.filter((name) => !GITHUB_TOKEN_NAMES.has(name)) : rawNames;
 		if (options.secrets !== undefined) await learnSecrets(ports, options.secrets, names);
 		let saved = false;
-		const save = async ({ childId, sessionFile, secrets = names, model, subAgentModel, baseCommit }: StartedProcess) => {
+		const save = async ({ childId, sessionFile, secrets = names, model, subAgentModel, baseCommit, workFolder }: StartedProcess) => {
 			// No await between the choice of the name and `remember`, so concurrent starts get different names.
 			const resolvedModel = model ?? teamLead;
 			const resolvedBaseCommit = baseCommit ?? askedBaseCommit;
+			const resolvedWorkFolder = workFolder ?? route.workFolder?.(childId) ?? sharedWorkFolder;
 			const record: TeamLeadRecord = {
 				childId, task, sessionFile, secrets, grantRule: 1 as const, startedAt: now(), name: freeLeadName(requested, childId, memory.names.values()),
 				...(resolvedModel === undefined ? {} : { model: resolvedModel }),
@@ -279,6 +305,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 				...(goalId === undefined ? {} : { goalId }),
 				...(check === undefined ? {} : { check }),
 				...(resolvedBaseCommit === undefined ? {} : { baseCommit: resolvedBaseCommit }),
+				...(resolvedWorkFolder === undefined ? {} : { workFolder: resolvedWorkFolder }),
 				...(role === undefined ? {} : { role }),
 				...(models === undefined ? {} : { models }),
 				...(workspace === undefined ? {} : { workspace }),
@@ -289,7 +316,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			await saveTeamLeadRecord(currentHarness(), record);
 			saved = true;
 		};
-		const started = await route.start(task, { ...(options.secrets === undefined ? {} : { secrets: names }), ...(note === undefined ? {} : { note }), ...(teamLead === undefined ? {} : { model: teamLead }), ...(subAgent === undefined ? {} : { subAgentModel: subAgent }), ...(check === undefined ? {} : { check }), ...(access === undefined ? {} : { access }), onStarted: save });
+		const started = await route.start(task, { ...(options.secrets === undefined ? {} : { secrets: names }), ...(note === undefined ? {} : { note }), ...(teamLead === undefined ? {} : { model: teamLead }), ...(subAgent === undefined ? {} : { subAgentModel: subAgent }), ...(check === undefined ? {} : { check }), ...(workspace === undefined ? {} : { workspace }), ...(sharedWith === undefined ? {} : { sharedWith }), ...(access === undefined ? {} : { access }), ...(askedBaseCommit === undefined ? {} : { baseCommit: askedBaseCommit }), ...(sharedWorkFolder === undefined ? {} : { workFolder: sharedWorkFolder }), onStarted: save });
 		// A route that does not call `onStarted` gets its record saved here.
 		if (!saved) await save(started);
 		const { childId, sessionFile } = started;
@@ -415,6 +442,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			const askedRepo = paramRepo ?? taskRepo;
 			const goalRepos = goalId !== undefined && askedRepo !== undefined && (await goalHasRepoGrant(currentHarness(), goalId, repoKey(askedRepo))) ? new Set([repoKey(askedRepo)]) : undefined;
 			const plan = repoStart({ task, repo: asked.repo, grant, goalRepos, repoAccess, vault: options.secrets !== undefined, access: asked.access });
+			await resolveSharedWorkFolder(asked.workspace, asked.sharedWith);
 			if (plan.lacks !== undefined) {
 				assertTaskListed(plan.task, read);
 				if (plan.lacks.repo === null) await recordGoalRepos(goalId, grant, read);
@@ -509,7 +537,9 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		setTimer: options.recoveryTimer,
 	});
 	harness.subscribeClose(recovery.close);
+	const canPushLead = (childId: string) => (memory.workspaces.get(childId) ?? "own") === "own" && memory.accesses.get(childId) !== "read";
 	const pushAndNotify = async (childId: string, workFolder?: string) => {
+		if (!canPushLead(childId)) return { state: "nothing" as const };
 		const outcome = await pushLeadWork(workFolder ?? route.workFolder?.(childId), childId, options.secrets?.redactor.knownValues?.() ?? []);
 		if (outcome.state !== "blocked-secret") return outcome;
 		const summary = redact(outcome.findings.map((f) => `${f.file} (${f.kind})`).join(", "));

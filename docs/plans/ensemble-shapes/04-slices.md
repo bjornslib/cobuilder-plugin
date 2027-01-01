@@ -54,7 +54,7 @@ A slice of another program always has the name of its program here, such as `chi
 | 11 | `ensemble-shapes/S4` | **No stop loses work** | After each stop and before a take-down, the host holds a copy of the uncommitted work. The branch and the index of the team lead do not change. | 1 | done |
 | 12 | `ensemble-shapes/S4` | **The host pushes the commits of a team lead** | Its commits are on its own branch on GitHub. A commit that holds a known secret is not pushed, and you get an item. The host never pushes to the main branch. | 1 | done |
 | 13 | `ensemble-shapes/S4` | **A team lead knows when it is behind** | It gets one line that names the branch and the number of commits, and it merges them itself. | 1 | done |
-| 14 | `ensemble-shapes/S4` | **The orchestrator chooses the work folder** | Own copy, shared with one writer, or shared with several writers. A reader gets a fixed commit and no GitHub token. | - | pending |
+| 14 | `ensemble-shapes/S4` | **The orchestrator chooses the work folder** | Own copy, shared with one writer, or shared with several writers. A reader gets a fixed commit and no GitHub token. | 1 | done |
 | | **`ensemble-shapes/S5` - Shapes.** First build `chief-orchestrator` C1 to C3. | | | | |
 | 15 | `ensemble-shapes/S5` | **The page shows the shape and its reason** | Each ensemble shows its shape. Your message changes it afterwards, and no start waits for you. | - | pending |
 | 16 | `ensemble-shapes/S5` | **A builder and a reviewer work as a pair** | In a live run, a reviewer on another model finds a planted fault, and the builder fixes it. They stop after two rounds. | - | pending |

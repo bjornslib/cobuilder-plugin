@@ -3,7 +3,7 @@
 # then secret names, key names, and program arguments. Each file gets its text before the program starts.
 # The files are the extension of a team lead and what it reads. Such a lead (modes 0 and 1) gets the provider model keys through a pipe on fd 3,
 # not through its environment.
-# Modes: 0 harness, 1 team lead in bubblewrap, 2 inspector in bubblewrap, 3 harness in a folder, 4 git in bubblewrap (only its read-only and writable folders and its work folder).
+# Modes: 0 harness, 1 team lead in bubblewrap, 2 inspector in bubblewrap, 3 harness in a folder, 4 git in bubblewrap (only its read-only and writable folders and its work folder), 5 team lead in bubblewrap with read-only work folder.
 set -eu
 vault=$1
 envfile=$2
@@ -14,6 +14,11 @@ sandbox_mode=$6
 agent_var=$7
 file_count=$8
 shift 8
+ro_work=0
+if [ "$sandbox_mode" = 5 ]; then
+  sandbox_mode=1
+  ro_work=1
+fi
 file_paths=()
 file_texts=()
 i=0
@@ -98,6 +103,9 @@ while [ "$i" -lt "$secret_count" ]; do
   name=$1
   shift
   i=$((i + 1))
+  if [ "$ro_work" = 1 ] && { [ "$name" = GITHUB_PERSONAL_ACCESS_TOKEN ] || [ "$name" = GH_TOKEN ] || [ "$name" = GITHUB_TOKEN ]; }; then
+    continue
+  fi
   file=$vault/$name
   if [ ! -f "$file" ] || [ ! -r "$file" ]; then
     echo "the vault holds no secret $name" >&2
@@ -237,7 +245,11 @@ install_files
 nvm=$(readlink -f "$nvm")
 bwrap_args+=(--ro-bind "$nvm" "$nvm")
 if [ "$sandbox_mode" = 1 ]; then
-  bwrap_args+=(--bind "$work" "$work" --bind "$session_dir" "$session_dir")
+  if [ "$ro_work" = 1 ]; then
+    bwrap_args+=(--ro-bind "$work" "$work" --bind "$session_dir" "$session_dir")
+  else
+    bwrap_args+=(--bind "$work" "$work" --bind "$session_dir" "$session_dir")
+  fi
   # After the bind of the session folder, which holds the agent folder.
   if [ -d "$template/npm" ]; then bwrap_args+=(--ro-bind "$template/npm" "$agent/npm"); fi
 else

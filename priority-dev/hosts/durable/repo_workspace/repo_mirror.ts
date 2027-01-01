@@ -70,15 +70,18 @@ export function cloneBase(git: GitRun, o: { mirror: string; dir: string; default
 }
 
 /**
- * Give one job its own clone of `mirror` in `workDir`, on a new `branch` that starts at `origin/<defaultBranch>`, with `url` as its origin.
+ * Give one job its own clone of `mirror` in `workDir`, on a new `branch` that starts at `origin/<defaultBranch>` (or `baseCommit`), with `url` as its origin.
+ * When `readOnly` is true, checks out a detached HEAD at `baseCommit` or `origin/<defaultBranch>` instead of creating `branch`.
  * The clone shares no file with the mirror. The call waits for the calls queued on `mirror`.
  */
-export function cloneJob(git: GitRun, o: { mirror: string; workDir: string; branch: string; defaultBranch: string; url: string }): Promise<void> {
+export function cloneJob(git: GitRun, o: { mirror: string; workDir: string; branch: string; defaultBranch: string; url: string; readOnly?: boolean; baseCommit?: string }): Promise<void> {
 	return onMirror(o.mirror, async () => {
 		await runGit(git, ["clone", "--no-hardlinks", o.mirror, o.workDir]);
 		// A clone takes only the local heads of the mirror, which stay at its first clone. The new heads are its remote-tracking refs.
 		await runGit(git, ["-C", o.workDir, "fetch", "--prune", o.mirror, "+refs/remotes/origin/*:refs/remotes/origin/*"]);
 		await runGit(git, ["-C", o.workDir, "remote", "set-url", "origin", o.url]);
-		await runGit(git, ["-C", o.workDir, "checkout", "-b", o.branch, `origin/${o.defaultBranch}`]);
+		const target = o.baseCommit ?? `origin/${o.defaultBranch}`;
+		const checkout = o.readOnly ? ["checkout", "--detach", target] : ["checkout", "-b", o.branch, target];
+		await runGit(git, ["-C", o.workDir, ...checkout]);
 	});
 }

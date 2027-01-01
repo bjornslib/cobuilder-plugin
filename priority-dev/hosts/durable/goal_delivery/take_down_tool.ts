@@ -88,11 +88,14 @@ export async function takeDownTeamLead(host: OversightHost, childId: string, opt
 	await (host.takeDownControl?.stopLead(childId) ?? host.budgetControl?.stopLead(childId));
 	const closedItems = await closeLeadAttentionItems(host, childId);
 	await markLeadStopped(host.harness, childId, host.steering.now());
-	try {
-		await (host.takeDownControl?.pushWork?.(childId, workFolder) ?? pushLeadWork(workFolder, childId, []));
-	} catch (error) {
-		const message = error instanceof Error ? error.message : String(error);
-		console.error(`Git push for team lead ${childId} failed: ${host.redact(message)}`);
+	const canPush = (record.workspace ?? "own") === "own" && record.access !== "read";
+	if (canPush) {
+		try {
+			await (host.takeDownControl?.pushWork?.(childId, workFolder) ?? pushLeadWork(workFolder, childId, []));
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			console.error(`Git push for team lead ${childId} failed: ${host.redact(message)}`);
+		}
 	}
 	const unmerged = await detectUnmerged(host.steering.ports, workFolder, record.baseCommit);
 	return { childId, stopped: true, closedItems, wipSaved, unmerged };

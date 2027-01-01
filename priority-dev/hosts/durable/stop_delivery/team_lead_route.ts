@@ -15,10 +15,10 @@ export type TranscriptRef = { route: Route; machine?: string; sessionFile?: stri
  * `check` is the command of the engineer's `Check:` line, `baseCommit` the commit of the base clone that the check reads, and `checkResult` the
  * newest check of the job. `silentReported`: its newest stop gave its silent stop item already.
  */
-export type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable?: string[]; startedAt: number; stoppedAt?: number; name?: string; role?: string; models?: string[]; workspace?: WorkspaceMode; sharedWith?: string; access?: AccessMode; model?: string; subAgentModel?: string; grantRule?: 1; noRestart?: string; goal?: string; goalId?: string; check?: string; baseCommit?: string; checkResult?: CheckResult; silentReported?: boolean };
+export type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable?: string[]; startedAt: number; stoppedAt?: number; name?: string; role?: string; models?: string[]; workspace?: WorkspaceMode; sharedWith?: string; access?: AccessMode; workFolder?: string; model?: string; subAgentModel?: string; grantRule?: 1; noRestart?: string; goal?: string; goalId?: string; check?: string; baseCommit?: string; checkResult?: CheckResult; silentReported?: boolean };
 
 /** What a route names of a team lead that it started: with the `secrets` and the chosen `model` and `subAgentModel`, when it knows them, for the record. */
-export type StartedProcess = { childId: string; sessionFile: string; secrets?: string[]; model?: string; subAgentModel?: string; baseCommit?: string };
+export type StartedProcess = { childId: string; sessionFile: string; secrets?: string[]; model?: string; subAgentModel?: string; baseCommit?: string; workFolder?: string };
 
 /** `restart` of a team lead that never starts again. Its message is the `noRestart` text of the record. */
 export class NoRestartError extends Error {}
@@ -39,7 +39,7 @@ export type TeamLeadRoute = {
 	/** `subAgentModel`: the default model of the sub agents of this team lead. A start on a model that the list of the coding harness lacks starts nothing. A lead with no sandbox does not get it. */
 	/** `onStarted`: the route calls it, and waits, before it sends the task, so the host can save the team lead first. */
 	/** `check`: the command of a done check. The route makes the base clone of the repo for it, and a job that can have none starts nothing. */
-	start(task: string, options?: { secrets?: string[]; note?: string; model?: string; subAgentModel?: string; check?: string; access?: AccessMode; onStarted?(lead: StartedProcess): Promise<void> }): Promise<StartedProcess>;
+	start(task: string, options?: { secrets?: string[]; note?: string; model?: string; subAgentModel?: string; check?: string; workspace?: WorkspaceMode; sharedWith?: string; access?: AccessMode; baseCommit?: string; workFolder?: string; onStarted?(lead: StartedProcess): Promise<void> }): Promise<StartedProcess>;
 	/** Run the done check of one team lead on the machine of the team leads. A route that runs no check has none. */
 	runCheck?(childId: string, command: string): Promise<CheckOutcome & { state: "met" | "not met" }>;
 	onStop(handler: (stop: { childId: string; leafId: string }) => Promise<void>): void;

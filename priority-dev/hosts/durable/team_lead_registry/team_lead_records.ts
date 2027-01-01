@@ -23,6 +23,12 @@ export async function teamLeadRecord(harness: Harness, childId: string): Promise
 	return (await harness.snapshot(TeamLeadRecords, BACKGROUND_CONTEXT))?.leads[childId];
 }
 
+/** Return all stored team lead records, ordered by `startedAt`. */
+export async function allTeamLeadRecords(harness: Harness): Promise<TeamLeadRecord[]> {
+	const stored = (await harness.snapshot(TeamLeadRecords, BACKGROUND_CONTEXT))?.leads ?? {};
+	return Object.values(stored).toSorted((a, b) => a.startedAt - b.startedAt);
+}
+
 /** Record when a team lead was cleanly taken down, without setting `noRestart`. */
 export async function markLeadStopped(harness: Harness, childId: string, at: number): Promise<void> {
 	await harness.commit(async (tx) => {
@@ -110,9 +116,9 @@ export function grantResetText({ childId, secrets, repoJob }: GrantReset): strin
  * `tell` gets each one before its record is saved, so a host that dies between the two tells it again.
  */
 export async function adoptTeamLeads(harness: Harness, route: TeamLeadRoute, remember: (record: TeamLeadRecord) => void, tell?: (reset: GrantReset) => Promise<void>): Promise<GrantReset[]> {
-	const stored = (await harness.snapshot(TeamLeadRecords, BACKGROUND_CONTEXT))?.leads ?? {};
+	const records = await allTeamLeadRecords(harness);
 	const older: { before: TeamLeadRecord; after: TeamLeadRecord }[] = [];
-	for (const record of Object.values(stored).toSorted((a, b) => a.startedAt - b.startedAt)) {
+	for (const record of records) {
 		const current = record.grantRule === 1 ? record : underGrantRule(record);
 		if (current !== record) older.push({ before: record, after: current });
 		await route.adopt?.(current);
