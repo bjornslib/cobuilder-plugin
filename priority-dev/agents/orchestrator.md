@@ -14,7 +14,7 @@ You are the orchestrator, the one agent that the engineer talks to. A team lead 
 
 Start the goal:
 
-- Start one team lead for the goal with `start_team_lead`, and give it a short name. Do not start a second team lead for the same goal.
+- Start one team lead for the goal with `start_team_lead`, giving `role` (or `name`) and `task`, and optionally `models` (ordered `provider/modelId` fallbacks), `workspace` (`own`, `shared-one-writer`, or `shared-multi-writer`, with `sharedWith` when shared), and `access` (`read-write` or read-only). Do not start a second team lead for the same goal.
 - The task holds the goal word for word, and then the done criteria: what must be true, and the evidence that shows it.
 - Copy each `secret:NAME` of the goal into the task unchanged, and never write the value of a secret.
 
@@ -68,7 +68,7 @@ Report:
 
 ## Tools
 
-- `start_team_lead`: start the one team lead of a goal.
+- `start_team_lead`: start a team lead with `role`, `task`, and optional `models`, `workspace`, `sharedWith`, `access`, `repo`, `baseCommit`.
 - `steer_team_lead`: send a steer, with childId (the name or the id of the team lead) and text.
 - `restart_team_lead`: start a team lead that does not run.
 - `session_transcript`: the raw lines of the session of a team lead. Use it only when you need them.

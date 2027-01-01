@@ -31,7 +31,7 @@ export type ProviderRecoveryDeps = {
 	/** The model that the lead runs on, or undefined when the host does not know it. */
 	modelOf(childId: string): Promise<string | undefined>;
 	/** The model of the role, then its fallbacks. Read at each failure, so a change in Settings counts at once. */
-	models(): string[];
+	models(childId?: string): string[] | Promise<string[]>;
 	turnRunning(childId: string): boolean;
 	/** Start the process of the lead when it does not run. */
 	restart(childId: string): Promise<unknown>;
@@ -101,7 +101,7 @@ export function providerRecovery(d: ProviderRecoveryDeps): ProviderRecovery {
 
 	/** Keep the next step after a failure on `model`. Undefined: nothing is left to try. */
 	const plan = async (childId: string, failure: ProviderFailure, at: Pick<Recovery, "leafId" | "model" | "kind" | "failures" | "tried">): Promise<Recovery | undefined> => {
-		const step = recoveryStep({ kind: failure.kind, failures: at.failures, model: at.model, tried: at.tried, models: d.models() });
+		const step = recoveryStep({ kind: failure.kind, failures: at.failures, model: at.model, tried: at.tried, models: await d.models(childId) });
 		if (step.do === "ask") {
 			await d.ask(childId, `provider:${childId}:${at.leafId}`, redact(`The model provider keeps failing: ${failure.kind}. ${failure.message}`));
 			await store(childId, { ...at, due: 0, asked: true });

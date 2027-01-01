@@ -9,6 +9,7 @@ import { admitHostInput } from "../conversation_host/host_input.ts";
 import type { PressDecision, PressOutcome } from "../engineer_channels/engineer_press.ts";
 import { type RepoRef, repoKey } from "../repo_workspace/repo_goal.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
+import type { AccessMode, WorkspaceMode } from "./launch_spec.ts";
 import { findStart, recordStart } from "./start_team_lead_tool.ts";
 
 export const HELD_START_KIND = "priority.held_start";
@@ -25,6 +26,12 @@ export type HeldStart = {
 	/** The goal of the engineer that the call answered, and the command of its `Check:` line. */
 	goal?: string;
 	check?: string;
+	role?: string;
+	models?: string[];
+	workspace?: WorkspaceMode;
+	sharedWith?: string;
+	access?: AccessMode;
+	baseCommit?: string;
 	callKey: string;
 	/** The number of the attention item. */
 	number: number;
@@ -132,7 +139,18 @@ async function allow(host: GrantHost, seen: HeldStart): Promise<PressOutcome> {
 	let childId = running?.childId;
 	if (childId === undefined) {
 		try {
-			({ childId } = await host.startAllowed(seen.task, seen.secrets, { name: seen.name || undefined, note: seen.note, goal: seen.goal, check: seen.check }));
+			({ childId } = await host.startAllowed(seen.task, seen.secrets, {
+				name: seen.name || undefined,
+				note: seen.note,
+				goal: seen.goal,
+				check: seen.check,
+				role: seen.role,
+				models: seen.models,
+				workspace: seen.workspace,
+				sharedWith: seen.sharedWith,
+				access: seen.access,
+				baseCommit: seen.baseCommit,
+			}));
 		} catch (error) {
 			await holdAgain(host, seen, error);
 			return "error";

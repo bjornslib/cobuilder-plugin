@@ -40,6 +40,11 @@ export async function leadModel(harness: Harness, childId: string): Promise<stri
 	return (await harness.snapshot(TeamLeadRecords, BACKGROUND_CONTEXT))?.leads[childId]?.model;
 }
 
+/** The ordered models configured for a stored team lead, or undefined when its record names none. */
+export async function leadModels(harness: Harness, childId: string): Promise<string[] | undefined> {
+	return (await harness.snapshot(TeamLeadRecords, BACKGROUND_CONTEXT))?.leads[childId]?.models;
+}
+
 /** Keep the model that a team lead changed to, so that a later host run starts it on that one. */
 export async function saveLeadModel(harness: Harness, childId: string, model: string): Promise<void> {
 	await harness.commit(async (tx) => {

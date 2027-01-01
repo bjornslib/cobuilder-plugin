@@ -48,16 +48,18 @@ import { catchUpTeamLeads } from "../team_lead_registry/missed_work.ts";
 import { checkLeadName, freeLeadName } from "../team_lead_registry/lead_names.ts";
 import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.ts";
 import { providerRecovery, type RecoveryTimer } from "../provider_recovery/provider_recovery.ts";
-import { adoptTeamLeads, grantResetText, leadModel, noRestartOf, saveLeadModel, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
+import { adoptTeamLeads, grantResetText, leadModel, leadModels, noRestartOf, saveLeadModel, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
 import { NoRestartError } from "../stop_delivery/team_lead_route.ts";
 import { DEFAULT_MODELS } from "../model_settings/host_models.ts";
 import { redactModels, type Redactor } from "../secret_sharing/secret_redaction.ts";
 import { overtakingRoute } from "../attention_notification/later_facts.ts";
+import type { AccessMode, WorkspaceMode } from "../goal_delivery/launch_spec.ts";
 import { holdStart, settleHeldStarts, telegramInputOf } from "../goal_delivery/held_start.ts";
 import { type RepoStart, repoStart } from "../goal_delivery/repo_start.ts";
-import type { StartedByTool, StartTurn } from "../goal_delivery/start_team_lead_tool.ts";
+import type { StartedByTool, StartTeamLeadAsked, StartTurn } from "../goal_delivery/start_team_lead_tool.ts";
 import { type EngineerGrant, engineerGrant } from "../secret_sharing/engineer_grant.ts";
 import { readConfig } from "../host_config/config_file.ts";
+import type { ModelCheck } from "../host_config/model_check.ts";
 import { assertRepoListed } from "../host_config/repo_list.ts";
 import { repoOf } from "../repo_workspace/repo_goal.ts";
 import { checkVaultHolds, learnSecrets, learnWholeVault, secretNames } from "../secret_sharing/secret_vault.ts";
@@ -125,6 +127,8 @@ export type OversightHostOptions = {
 	silentEvery?: SilentWatchDeps["every"];
 	/** The longest wait for the answer to a board call of a team lead, from the time that the call runs. Omitted: 90 seconds. */
 	boardBudgetMs?: number;
+	/** Optional model list validator run on every model in `start_team_lead` `models` before starting a lead. */
+	modelCheck?: ModelCheck;
 	observe?(event: OversightEvent): void;
 };
 
@@ -142,7 +146,7 @@ export type OversightHost = {
 	 */
 	startTeamLead(task: string, inputNames?: string[]): Promise<{ childId: string; sessionFile: string }>;
 	/** Start a team lead with exactly these secret names besides those of the task: the start that the engineer allowed. */
-	startAllowed(task: string, secrets: string[], asked: { name?: string; note?: string; goal?: string | undefined; check?: string | undefined }): Promise<{ childId: string }>;
+	startAllowed(task: string, secrets: string[], asked: { name?: string; note?: string; goal?: string | undefined; check?: string | undefined; role?: string; models?: string[]; workspace?: WorkspaceMode; sharedWith?: string; access?: AccessMode; baseCommit?: string }): Promise<{ childId: string }>;
 	/** The cards of team files: what the job of a file gets, and the one confirm of each card. */
 	teamCards: TeamCards;
 	/** Start the job that the engineer confirmed on a card. It checks the repo list and reads the secrets first. */
@@ -220,9 +224,9 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		const repo = repoOf(task);
 		if (read !== undefined && repo !== undefined) assertRepoListed(read, repo);
 	};
-	const startNamed = async (task: string, inputNames: string[] = [], { name: requested, note, goal, check, model: chosen, read = fileConfig() }: { name?: string; note?: string; goal?: string | undefined; check?: string | undefined; model?: string; read?: ReturnType<typeof readConfig> } = {}) => {
+	const startNamed = async (task: string, inputNames: string[] = [], { name: requested, note, goal, check, model: chosen, role, models, workspace, sharedWith, access, baseCommit: askedBaseCommit, read = fileConfig() }: { name?: string; note?: string; goal?: string | undefined; check?: string | undefined; model?: string; role?: string; models?: string[]; workspace?: WorkspaceMode; sharedWith?: string; access?: AccessMode; baseCommit?: string; read?: ReturnType<typeof readConfig> } = {}) => {
 		const { teamLead: configured, subAgent } = read?.config.models ?? {};
-		const teamLead = chosen ?? configured;
+		const teamLead = chosen ?? models?.[0] ?? configured;
 		checkLeadName(requested);
 		assertTaskListed(task, read);
 		const names = [...new Set([...secretNames(task), ...inputNames])];
@@ -230,7 +234,21 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		let saved = false;
 		const save = async ({ childId, sessionFile, secrets = names, model, subAgentModel, baseCommit }: StartedProcess) => {
 			// No await between the choice of the name and `remember`, so concurrent starts get different names.
-			const record = { childId, task, sessionFile, secrets, grantRule: 1 as const, startedAt: now(), name: freeLeadName(requested, childId, memory.names.values()), ...(model === undefined ? {} : { model }), ...(subAgentModel === undefined ? {} : { subAgentModel }), ...(goal === undefined ? {} : { goal }), ...(check === undefined ? {} : { check }), ...(baseCommit === undefined ? {} : { baseCommit }) };
+			const resolvedModel = model ?? teamLead;
+			const resolvedBaseCommit = baseCommit ?? askedBaseCommit;
+			const record: TeamLeadRecord = {
+				childId, task, sessionFile, secrets, grantRule: 1 as const, startedAt: now(), name: freeLeadName(requested, childId, memory.names.values()),
+				...(resolvedModel === undefined ? {} : { model: resolvedModel }),
+				...(subAgentModel === undefined ? {} : { subAgentModel }),
+				...(goal === undefined ? {} : { goal }),
+				...(check === undefined ? {} : { check }),
+				...(resolvedBaseCommit === undefined ? {} : { baseCommit: resolvedBaseCommit }),
+				...(role === undefined ? {} : { role }),
+				...(models === undefined ? {} : { models }),
+				...(workspace === undefined ? {} : { workspace }),
+				...(sharedWith === undefined ? {} : { sharedWith }),
+				...(access === undefined ? {} : { access }),
+			};
 			remember(record);
 			await saveTeamLeadRecord(currentHarness(), record);
 			saved = true;
@@ -247,11 +265,21 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		return { childId, name: memory.names.get(childId)!, address };
 	};
 	// A start that lacks a grant waits for a press. It throws with what the result says, and gives the team lead when a press started it already.
-	const hold = async (plan: RepoStart & Required<Pick<RepoStart, "lacks">> & { job: Goal | undefined }, grant: EngineerGrant, turn: StartTurn, name = ""): Promise<StartedByTool> => {
+	const hold = async (plan: RepoStart & Required<Pick<RepoStart, "lacks">> & { job: Goal | undefined }, grant: EngineerGrant, turn: StartTurn, asked: StartTeamLeadAsked = {}): Promise<StartedByTool> => {
+		const name = asked.name ?? "";
 		checkLeadName(name || undefined);
 		// The vault must hold each name before the engineer is asked.
 		if (options.secrets !== undefined) await checkVaultHolds(ports, options.secrets.vaultDir, plan.secrets);
-		const start = { task: plan.task, name, secrets: plan.secrets, repo: plan.lacks.repo, ...(plan.note === undefined ? {} : { note: plan.note }), ...plan.job, callKey: turn.key };
+		const start = {
+			task: plan.task, name, secrets: plan.secrets, repo: plan.lacks.repo,
+			...(plan.note === undefined ? {} : { note: plan.note }), ...plan.job, callKey: turn.key,
+			...(asked.role === undefined ? {} : { role: asked.role }),
+			...(asked.models === undefined ? {} : { models: asked.models }),
+			...(asked.workspace === undefined ? {} : { workspace: asked.workspace }),
+			...(asked.sharedWith === undefined ? {} : { sharedWith: asked.sharedWith }),
+			...(asked.access === undefined ? {} : { access: asked.access }),
+			...(asked.baseCommit === undefined ? {} : { baseCommit: asked.baseCommit }),
+		};
 		const from = await telegramInputOf(currentHarness(), turn.conversationId, turn.context);
 		const { held, opened } = await holdStart(currentHarness(), { start, named: grant.named, from, now });
 		if (opened !== null) await notifier.send(opened);
@@ -327,18 +355,24 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		...(options.policy === undefined ? {} : { policy: options.policy }),
 		// The model may leave `secret:NAME` out of its task, so the start adds the names of the message that started the turn. A secret or a repo that
 		// this message does not name starts nothing: a board post or a stop could have put it there.
-		start: async (task, turn, { name, repo } = {}) => {
+		start: async (task, turn, asked = {}) => {
+			if (asked.models !== undefined && options.modelCheck !== undefined) {
+				for (const candidate of asked.models) {
+					const cause = await options.modelCheck("teamLead", candidate);
+					if (cause !== null) throw new Error(cause);
+				}
+			}
 			const read = fileConfig();
 			const repoAccess = read?.config.repoAccess ?? new Map<string, string[]>();
 			const grant = await engineerGrant(currentHarness(), turn.conversationId, turn.context, repoAccess);
-			const plan = repoStart({ task, repo, grant, repoAccess, vault: options.secrets !== undefined });
+			const plan = repoStart({ task, repo: asked.repo, grant, repoAccess, vault: options.secrets !== undefined });
 			const leads = [...memory.started.keys()].map((childId) => ({ childId, goal: memory.goals.get(childId), check: memory.checks.get(childId)?.command }));
 			const job = await goalOfTurn(currentHarness(), turn.conversationId, turn.context, leads);
 			if (plan.lacks !== undefined) {
 				assertTaskListed(plan.task, read);
-				return hold({ ...plan, job, lacks: plan.lacks }, grant, turn, name);
+				return hold({ ...plan, job, lacks: plan.lacks }, grant, turn, asked);
 			}
-			const lead = await startNamed(plan.task, plan.secrets, { name, note: plan.note, ...job, read });
+			const lead = await startNamed(plan.task, plan.secrets, { ...asked, note: plan.note, ...job, read });
 			return { ...lead, ...(plan.access === undefined ? {} : { access: plan.access }) };
 		},
 		lead: leadOf,
@@ -401,9 +435,11 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		harness: currentHarness,
 		now,
 		modelOf: (childId) => leadModel(opened, childId),
-		models: () => {
+		models: async (childId) => {
 			const { models, teamLeadFallbacks = [] } = fileConfig()?.config ?? { models: {} };
-			return [...(models.teamLead === undefined ? [] : [models.teamLead]), ...teamLeadFallbacks];
+			const perLead = childId === undefined ? undefined : await leadModels(opened, childId);
+			if (perLead !== undefined && perLead.length > 0) return [...new Set([...perLead, ...teamLeadFallbacks])];
+			return [...new Set([...(models.teamLead === undefined ? [] : [models.teamLead]), ...teamLeadFallbacks])];
 		},
 		turnRunning: (childId) => route.turnRunning?.(childId) === true,
 		restart: restartIfStopped,

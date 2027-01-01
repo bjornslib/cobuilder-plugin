@@ -271,6 +271,7 @@ async function main(): Promise<void> {
 		import("../coding_harness/pi/pi_harness.ts"),
 	]);
 	const policy = openPolicySource({ file: values.policy ?? `${values.store}.policy.json`, defaultFile: CORE_POLICY_FILE, now: Date.now });
+	const modelCheck = openModelCheck({ ports, codingHarness: piHarness, launch, env: process.env });
 	let telegram: TelegramGateway | undefined;
 	const host = await startOversightHost({
 		storeFile: values.store,
@@ -281,6 +282,7 @@ async function main(): Promise<void> {
 		ports,
 		...(jobsRoot === undefined ? {} : { jobsRoot }),
 		...(vaultDir === undefined || launch === undefined ? {} : { secrets: { vaultDir, launch, redactor: createRedactor({ keyNames: [...DEFAULT_KEY_NAMES, ...launch.modelKeyEnv] }) } }),
+		...(teamLeadsFlag === undefined ? {} : { modelCheck }),
 		policy,
 		decider: { fetch, env: process.env },
 		notifier: {
@@ -293,7 +295,7 @@ async function main(): Promise<void> {
 	const token = process.env.WEB_PAGE_TOKEN || randomBytes(24).toString("base64url");
 	const settings = {
 		source: openConfigSource({ file: configFile, changesFile: `${values.store}.config-changes.jsonl`, now: Date.now }),
-		check: openModelCheck({ ports, codingHarness: piHarness, launch, env: process.env }),
+		check: modelCheck,
 		fallback,
 		noSandbox: !sandboxEnabled,
 		running: sources.orchestrator,

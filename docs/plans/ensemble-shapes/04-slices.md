@@ -46,7 +46,7 @@ A slice of another program always has the name of its program here, such as `chi
 | 5 | `ensemble-shapes/S2` | **You set a budget for a goal and see the spend** | A goal shows its spend, its budget, and what the host cannot count. It counts each team lead of the goal. | 1 | done |
 | 6 | `ensemble-shapes/S2` | **A goal stops at its budget** | At the budget, its turns and team leads stop, no recovery starts them again, and one item offers Raise or Stop. A goal with no budget runs on. | 1 | done |
 | | **`ensemble-shapes/S3` - Launch and take down.** One description for the tool call, the API, and YAML files. | | | | |
-| 7 | `ensemble-shapes/S3` | **One description starts a team lead** | The orchestrator gives role, task, models, work folder, and access in one call. The old arguments still work. An unknown field is refused by name. | - | pending |
+| 7 | `ensemble-shapes/S3` | **One description starts a team lead** | The orchestrator gives role, task, models, work folder, and access in one call. The old arguments still work. An unknown field is refused by name. | 1 | done |
 | 8 | `ensemble-shapes/S3` | **One call takes a team lead down** | Its turn and process stop, its items close, and the result names what is not merged. A restart starts it again on its session. | - | pending |
 | 9 | `ensemble-shapes/S3` | **A YAML file describes a shape** | The orchestrator lists the shape files and starts one by name, with its own changes. A file that names a secret or a repo is refused. | - | pending |
 | 10 | `ensemble-shapes/S3` | **One repo approval counts for the goal** | A second team lead of the goal gets the repo with no press. A secret still needs its own approval, and another goal gets nothing. | - | pending |
