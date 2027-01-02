@@ -285,3 +285,164 @@ describe("a cost-target item on the page", () => {
 		]);
 	});
 });
+
+// Attempt 2 RED tests for StartCard UI states ("Starting…", "Already started.", and "full" / "stale" reason rendering).
+
+describe("a start card on the page", () => {
+	const START_CARD = {
+		version: 1,
+		cardId: "card-ui-1",
+		name: "ui-worker",
+		goal: "Verify start card UI states",
+		number: 30,
+		secrets: [],
+		derivedSecrets: [],
+		orchestratorModel: "faux/scripted",
+		teamLeadModel: "faux/scripted",
+		hash: "hash-ui-1",
+	};
+
+	const STUB_GLOBALS = ["document", "location", "history", "sessionStorage", "localStorage", "fetch", "addEventListener", "window"] as const;
+	const globalObj = globalThis as Record<string, unknown>;
+	const saved = new Map<string, PropertyDescriptor | undefined>();
+
+	function stub(name: (typeof STUB_GLOBALS)[number], value: unknown) {
+		if (!saved.has(name)) saved.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
+		Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+	}
+
+	async function flushPage() {
+		for (let r = 0; r < 4; r++) {
+			for (let t = 0; t < 10; t++) await Promise.resolve();
+			const { promise, resolve } = Promise.withResolvers<void>();
+			setImmediate(resolve);
+			await promise;
+		}
+	}
+
+	async function mountStartCardPage(onStartCard: (body: Record<string, unknown>) => Promise<Response>) {
+		const { vi } = await import("vitest");
+		const { readFileSync } = await import("node:fs");
+		const { join } = await import("node:path");
+		const { idsOf } = await import("../../test_support/web_channel_modules.ts");
+
+		vi.useFakeTimers({ toFake: ["setTimeout", "setInterval", "clearTimeout", "clearInterval"] });
+		const allIds = [...idsOf(readFileSync(join(import.meta.dirname, "index.html"), "utf8"))];
+		const pageDoc = new FakeDocument(allIds);
+		(pageDoc.getElementById("centre") as FakeElement).style.setProperty = () => {};
+		const storage = () => {
+			const map = new Map<string, string>();
+			return { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) };
+		};
+		let startCards: (typeof START_CARD)[] = [START_CARD];
+		stub("document", pageDoc);
+		stub("location", { hash: "", pathname: "/", reload() {} });
+		stub("history", { replaceState: () => {} });
+		stub("sessionStorage", storage());
+		(globalThis.sessionStorage as ReturnType<typeof storage>).setItem("priority.pageToken", "test-token");
+		stub("localStorage", storage());
+		stub("addEventListener", () => {});
+		stub("window", { addEventListener: () => {} });
+		stub("fetch", async (input: string, init?: RequestInit) => {
+			if (input === "/api/state") {
+				return new Response(
+					JSON.stringify({
+						messages: [],
+						teamLeads: [],
+						attention: [],
+						orchestrators: [{ id: "1", name: "chief" }],
+						startCards,
+						budget: null,
+						spend: 0,
+						uncounted: [],
+						unknownPriceModels: [],
+						stoppedAtCostTarget: false,
+					}),
+					{ status: 200, headers: { "content-type": "application/json" } },
+				);
+			}
+			if (input === "/api/items/closed") return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+			if (input === "/api/board") return new Response('{"channels":[],"threads":[]}', { status: 200, headers: { "content-type": "application/json" } });
+			if (input === "/api/start-card") {
+				const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+				return onStartCard(body);
+			}
+			return new Response("{}", { status: 404 });
+		});
+
+		vi.resetModules();
+		await import("./page_view.js");
+		await flushPage();
+		return {
+			pageDoc,
+			itemsEl: () => pageDoc.getElementById("items") as FakeElement,
+			setStartCards: (next: (typeof START_CARD)[]) => {
+				startCards = next;
+			},
+		};
+	}
+
+	afterEach(async () => {
+		const { vi } = await import("vitest");
+		vi.useRealTimers();
+		vi.resetModules();
+		for (const [name, desc] of saved) {
+			if (desc === undefined) delete globalObj[name];
+			else Object.defineProperty(globalThis, name, desc);
+		}
+		saved.clear();
+	});
+
+	it('shows "Starting…" while the POST /api/start-card request is in-flight', async () => {
+		const deferred = Promise.withResolvers<Response>();
+		const page = await mountStartCardPage(() => deferred.promise);
+
+		const confirmBtn = () => page.itemsEl().querySelector(".start-card")?.querySelector('button[data-press="confirm"]') ?? null;
+		const rejectBtn = () => page.itemsEl().querySelector(".start-card")?.querySelector('button[data-press="reject"]') ?? null;
+		expect(confirmBtn()?.textContent).toBe("Confirm");
+
+		confirmBtn()!.click();
+		await flushPage();
+
+		expect(confirmBtn()?.textContent).toBe("Starting…");
+		expect(confirmBtn()?.disabled).toBe(true);
+		expect(rejectBtn()?.disabled).toBe(true);
+
+		page.setStartCards([]);
+		deferred.resolve(new Response(JSON.stringify({ outcome: "started" }), { status: 200, headers: { "content-type": "application/json" } }));
+		await flushPage();
+	});
+
+	it('displays "Already started." safely via textContent when POST /api/start-card returns "already"', async () => {
+		const page = await mountStartCardPage(async () => {
+			page.setStartCards([]);
+			return new Response(JSON.stringify({ outcome: "already" }), { status: 200, headers: { "content-type": "application/json" } });
+		});
+
+		const confirmBtn = page.itemsEl().querySelector(".start-card")?.querySelector('button[data-press="confirm"]') ?? null;
+		expect(confirmBtn).not.toBeNull();
+		confirmBtn!.click();
+		await flushPage();
+
+		expect(page.itemsEl().textContent).toContain("Already started.");
+	});
+
+	it('displays the returned reason safely via textContent when POST /api/start-card returns "full" or "stale"', async () => {
+		const fullReason = 'Max orchestrators reached <img src=x onerror=alert(1)>';
+		const staleReason = 'Start card changed <script>alert(1)</script>';
+		let nextResponse: { outcome: string; reason: string } = { outcome: "full", reason: fullReason };
+
+		const page = await mountStartCardPage(async () => new Response(JSON.stringify(nextResponse), { status: 200, headers: { "content-type": "application/json" } }));
+
+		page.itemsEl().querySelector(".start-card")?.querySelector('button[data-press="confirm"]')!.click();
+		await flushPage();
+		expect(page.itemsEl().textContent).toContain(fullReason);
+		expect(page.itemsEl().querySelectorAll("img")).toHaveLength(0);
+
+		nextResponse = { outcome: "stale", reason: staleReason };
+		page.itemsEl().querySelector(".start-card")?.querySelector('button[data-press="confirm"]')!.click();
+		await flushPage();
+		expect(page.itemsEl().textContent).toContain(staleReason);
+		expect(page.itemsEl().querySelectorAll("script")).toHaveLength(0);
+	});
+});

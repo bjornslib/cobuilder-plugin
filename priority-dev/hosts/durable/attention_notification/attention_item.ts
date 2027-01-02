@@ -44,7 +44,7 @@ export type BlockedSteer = { text: string; now(): number; steerId?: string };
 /** What `openAttention` needs besides the decision: the Durable harness, the state that holds the newest Reading of each team lead, and the steer when the host knows it. */
 export type AttentionDeps = { harness: Harness; state(): OrchestratorState; steer?: BlockedSteer; orchestratorId?: string };
 
-/** How many attention items the store opened. It gives each item its number. */
+/** How many attention items and start cards the store opened. It gives each item or card its number. */
 const AttentionCount = defineDoc<{ opened: number }>({
 	kind: "priority.attention_count",
 	version: 1,
@@ -52,6 +52,13 @@ const AttentionCount = defineDoc<{ opened: number }>({
 	initial: () => ({ opened: 0 }),
 	checkpointWhen: () => false,
 });
+
+/** Reserve and return the next sequential number shared across attention items and start cards. */
+export async function nextItemNumber(tx: Transaction): Promise<number> {
+	const count = await tx.doc(AttentionCount);
+	count.opened += 1;
+	return count.opened;
+}
 
 /** Why the gate waits for the engineer, in one sentence for the page. A decider that answered is named, with its answer, its latency, and why. */
 function attentionReason(d: Pick<GateDecision, "verdict" | "ruleId" | "decidedBy">): string {
@@ -92,9 +99,7 @@ export async function openAttention(d: GateDecision, childId: string | undefined
 	};
 	const steer = deps.steer;
 	await deps.harness.commit(async (tx) => {
-		const count = await tx.doc(AttentionCount);
-		count.opened += 1;
-		item.number = count.opened;
+		item.number = await nextItemNumber(tx);
 		if (steer !== undefined) Object.assign(item, { text: steer.text, reason: attentionReason(d), time: steer.now() });
 		await tx.doc(AttentionItems, item.actionHash, item);
 	}, BACKGROUND_CONTEXT);
@@ -103,8 +108,6 @@ export async function openAttention(d: GateDecision, childId: string | undefined
 
 /** Open the item of a held start in the commit of the caller, with the next number of the store. */
 export async function openGrantItem(tx: Transaction, held: Pick<AttentionItem, "actionHash" | "text" | "grant" | "from" | "time" | "orchestratorId">): Promise<AttentionItem> {
-	const count = await tx.doc(AttentionCount);
-	count.opened += 1;
 	const item: AttentionItem = {
 		...held,
 		kind: "grant",
@@ -113,7 +116,7 @@ export async function openGrantItem(tx: Transaction, held: Pick<AttentionItem, "
 		ruleId: "grant",
 		readingHash: "",
 		reason: "The message that started this turn does not give it.",
-		number: count.opened,
+		number: await nextItemNumber(tx),
 	};
 	await tx.doc(AttentionItems, item.actionHash, item);
 	return item;
@@ -124,9 +127,7 @@ export const isAsk = (item: Pick<AttentionItem, "kind">) => item.kind === "quest
 
 /** Open a question item in the commit of the caller, with the next number of the store. */
 export async function openAskItem(tx: Transaction, ask: Omit<AttentionItem, "verdict" | "ruleId" | "readingHash" | "number">): Promise<AttentionItem> {
-	const count = await tx.doc(AttentionCount);
-	count.opened += 1;
-	const item: AttentionItem = { ...ask, verdict: "ASK", ruleId: "escalation", readingHash: "", number: count.opened };
+	const item: AttentionItem = { ...ask, verdict: "ASK", ruleId: "escalation", readingHash: "", number: await nextItemNumber(tx) };
 	await tx.doc(AttentionItems, item.actionHash, item);
 	return item;
 }
@@ -134,9 +135,7 @@ export async function openAskItem(tx: Transaction, ask: Omit<AttentionItem, "ver
 async function openIdempotentItem(tx: Transaction, seed: AttentionItem): Promise<AttentionItem | null> {
 	const doc = await tx.doc(AttentionItems, seed.actionHash, { ...seed, number: 0 });
 	if (doc.number !== 0) return null;
-	const count = await tx.doc(AttentionCount);
-	count.opened += 1;
-	doc.number = count.opened;
+	doc.number = await nextItemNumber(tx);
 	return JSON.parse(JSON.stringify(doc)) as AttentionItem;
 }
 

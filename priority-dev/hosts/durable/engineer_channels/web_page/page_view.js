@@ -30,7 +30,7 @@ const LINK_CHECK_MS = 1_000;
 const LEAVE_MS = 60_000;
 
 const link = { openedAt: Date.now(), lastAnswerAt: null, tries: 0, wasDown: false, backUntil: 0, nextTryAt: 0, refused: false };
-let state = { messages: [], teamLeads: [], attention: [] };
+let state = { messages: [], teamLeads: [], attention: [], orchestrators: [], startCards: [] };
 let selected;
 let view = { openedAt: Date.now(), visitedAt: null };
 
@@ -89,6 +89,17 @@ async function press(actionHash, decision, onReason, usd) {
 	}
 }
 
+/** Confirm or reject a proposed start card. Resolves with `{ outcome, reason }`, or null on failure. */
+async function confirmStart(body) {
+	try {
+		const res = await api("/api/start-card", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+		if (!res.ok) return null;
+		const { outcome, reason } = await res.json();
+		return outcome === undefined ? null : { outcome, ...(reason === undefined ? {} : { reason }) };
+	} catch {
+		return null;
+	}
+}
 /** Set the answer switch of the host. Resolves with its new state, or null when the host refused the change or did not answer. */
 async function setAnswers(answers) {
 	try {
@@ -254,12 +265,23 @@ function renderLink() {
 	const lastSeen = link.lastAnswerAt === null ? "" : ` This page shows the state of ${clock(link.lastAnswerAt)}. The items below may be out of date.`;
 	document.getElementById("banner-text").textContent = back ? "Back online" : `The host does not answer.${lastSeen} Reconnecting. Next try in ${wait} s`;
 	chat.updateSend();
+	digest.update();
 	settings.updateSave();
 	costField.updateSave();
 	teamFile.update();
 }
 
+function orchestratorRow(orch) {
+	const row = element("div", "lead row");
+	row.setAttribute("role", "listitem");
+	row.append(element("span", "t", orch.name));
+	if (orch.goal) row.append(element("span", "line", orch.goal));
+	return row;
+}
+
 function render() {
+	const orchestrators = state.orchestrators ?? [];
+	document.getElementById("orchestrator-list").replaceChildren(...orchestrators.map(orchestratorRow));
 	const leads = orderTeamLeads(state.teamLeads);
 	const need = state.attention.length;
 	document.getElementById("lead-count").textContent = `${leads.length} team leads`;
@@ -268,7 +290,7 @@ function render() {
 	const list = document.getElementById("lead-list");
 	list.replaceChildren(...(leads.length === 0 ? [element("p", "meta", "No team leads yet. Give the orchestrator a goal.")] : leads.flatMap((lead) => (lead.id === selected ? [leadRow(lead, true, select), openSessionButton(lead.id)] : [leadRow(lead, false, select)]))));
 	const lead = leads.find((candidate) => candidate.id === selected);
-	digest.render({ lead, items: state.attention, visitedAt: view.visitedAt, openedAt: view.openedAt });
+	digest.render({ lead, items: state.attention, startCards: state.startCards ?? [], visitedAt: view.visitedAt, openedAt: view.openedAt });
 	document.getElementById("chat-title").textContent = lead === undefined ? "Conversation" : `Conversation — ${lead.id}`;
 	document.getElementById("activity-lead").textContent = lead?.id ?? "";
 	const stoppedAtCostTarget = state.stoppedAtCostTarget === true || state.attention.some((item) => item.kind === "cost-target" && item.childId === undefined);
@@ -323,7 +345,7 @@ const split = mountCentreSplit((mode) =>
 );
 const chat = mountChatPane({ post, canSend, onSent: refresh });
 const answerSwitch = mountAnswerSwitch({ setAnswers });
-const digest = mountDigestPane({ post, press, canSend, onSent: refresh });
+const digest = mountDigestPane({ post, press, confirmStart, canSend, onSent: refresh });
 const teamFile = mountTeamFileDialog({ send: sendTeamFile, start: startTeamFile, show: showTeamLead, canSend });
 const conversations = mountConversationPane({ load, checkOf: (id) => state.teamLeads.find((lead) => lead.id === id)?.check });
 const board = mountBoardPane({ load });

@@ -12,6 +12,13 @@ const isCostTarget = (item) => item.kind === "cost-target";
 const isAsk = (item) => item.kind === "question" || item.kind === "process-exit";
 /** Another item with no team lead is a held board post. */
 const isBoardPost = (item) => item.childId === undefined && !isGrant(item) && !isAsk(item) && !isCostTarget(item);
+const START_CARD_FALLBACKS = {
+	already: "Already started.",
+	full: "Maximum number of open co-orchestrators reached.",
+	stale: "Start card changed or hash does not match.",
+	unknown: "Start card not found.",
+};
+
 /** The host gives this token to each team lead of a repo. */
 const REPO_TOKEN = "GITHUB_PERSONAL_ACCESS_TOKEN";
 
@@ -44,7 +51,7 @@ function grantBlock({ task, secrets, repo }) {
  * an item (Dismiss of a question is "deny") and resolves with the outcome of the host or null, `canSend()` is false while the host is down, and `onSent()` reloads the state.
  * An open Answer box keeps its text and its request id until the host takes the answer.
  */
-export function mountDigestPane({ post, press, canSend, onSent }) {
+export function mountDigestPane({ post, press, confirmStart, canSend, onSent }) {
 	const title = document.getElementById("digest-title");
 	const lastVisit = document.getElementById("last-visit");
 	const span = document.getElementById("summary-span");
@@ -55,6 +62,10 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 	const raiseInputs = new Map();
 	/** The press state of an item: "pressing", or the line of a failed press. */
 	const presses = new Map();
+	/** The press state of a start card: "sending:confirm", "sending:reject", or the line of a failed action. */
+	const cardPresses = new Map();
+	/** Start-card notices kept visible after the card leaves `startCards`. */
+	const closedCardNotices = new Map();
 	let shown = "";
 	let last;
 
@@ -240,33 +251,106 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		return [...own.map(itemCard), ...(others.length === 0 ? [] : [element("div", "group", "Other team leads"), ...others.map(itemCard)])];
 	}
 
+	async function confirmCard(card, decision) {
+		const current = cardPresses.get(card.cardId);
+		if (!confirmStart || !canSend() || current === "sending:confirm" || current === "sending:reject") return;
+		cardPresses.set(card.cardId, `sending:${decision}`);
+		draw(last, true);
+		const result = await confirmStart({ cardId: card.cardId, hash: card.hash, decision });
+		const outcome = typeof result === "string" ? result : (result?.outcome ?? null);
+		const reason = typeof result === "object" && result !== null ? result.reason : undefined;
+		if (outcome === null) {
+			cardPresses.set(card.cardId, "Not sent. Try again.");
+		} else if (outcome === "started" || outcome === "rejected") {
+			cardPresses.delete(card.cardId);
+			closedCardNotices.delete(card.cardId);
+			await onSent();
+		} else {
+			const message = reason ?? START_CARD_FALLBACKS[outcome] ?? "Not sent. Try again.";
+			cardPresses.set(card.cardId, message);
+			if (outcome === "already" || outcome === "unknown") closedCardNotices.set(card.cardId, { card, message });
+			await onSent();
+		}
+		draw(last, true);
+	}
+
+	function startCardButton(card, decision, label) {
+		const state = cardPresses.get(card.cardId);
+		const sending = state === "sending:confirm" || state === "sending:reject";
+		const text = state === `sending:${decision}` ? (decision === "confirm" ? "Starting…" : "Rejecting…") : label;
+		const button = element("button", "", text);
+		button.type = "button";
+		button.dataset.press = decision;
+		button.disabled = !canSend() || sending;
+		button.addEventListener("click", () => confirmCard(card, decision));
+		return button;
+	}
+
+	function startCardHead(card) {
+		const kind = element("span", "kind", `Start card · #${card.number}`);
+		kind.append(element("span", "chip", card.name));
+		const head = element("div", "head");
+		head.append(kind);
+		return head;
+	}
+
+	function startCardElement(card) {
+		const el = element("div", "item start-card");
+		const listEl = element("ul", "grant");
+		const rows = [];
+		if (card.repo !== undefined) rows.push(`repo ${card.repo}`);
+		for (const secret of card.derivedSecrets ?? card.secrets ?? []) rows.push(`secret ${secret}`);
+		rows.push(`orchestrator ${card.orchestratorModel}`, `team lead ${card.teamLeadModel}`);
+		listEl.append(...rows.map((row) => element("li", "", row)));
+		const acts = element("div", "acts");
+		acts.append(startCardButton(card, "confirm", "Confirm"), startCardButton(card, "reject", "Reject"));
+		el.append(startCardHead(card), element("div", "data", card.goal), listEl, acts);
+		const state = cardPresses.get(card.cardId);
+		if (state !== undefined && state !== "sending:confirm" && state !== "sending:reject") el.append(element("div", "error-line", state));
+		return el;
+	}
+
+	function closedCardNoticeElement({ card, message }) {
+		const el = element("div", "item start-card");
+		el.append(startCardHead(card), element("div", "data", card.goal), element("div", "error-line", message));
+		return el;
+	}
+
 	function draw(view, force = false) {
 		last = view;
 		const gone = closedWithText(view.items);
 		const items = orderItems([...view.items, ...gone]);
-		const signature = JSON.stringify([view.lead?.id, items, gone.length, [...boxes].map(([hash, box]) => [hash, box.status]), [...presses], canSend()]);
+		const startCards = view.startCards ?? [];
+		const openCardIds = new Set(startCards.map((c) => c.cardId));
+		const closedNotices = [...closedCardNotices.values()].filter(({ card }) => !openCardIds.has(card.cardId));
+		const signature = JSON.stringify([view.lead?.id, items, gone.length, startCards, closedNotices, [...boxes].map(([hash, box]) => [hash, box.status]), [...presses], [...cardPresses], canSend()]);
 		if (signature === shown && !force) return;
 		shown = signature;
 		const focused = document.activeElement?.dataset?.hash;
 		const focusedCost = document.activeElement?.dataset?.costHash;
-		list.replaceChildren(...cardsOf(view.lead, items));
+		list.replaceChildren(...startCards.map(startCardElement), ...closedNotices.map(closedCardNoticeElement), ...cardsOf(view.lead, items));
 		if (focused !== undefined) list.querySelector(`textarea[data-hash="${focused}"]`)?.focus();
 		if (focusedCost !== undefined) list.querySelector(`input[data-cost-hash="${focusedCost}"]`)?.focus();
 	}
 
 	return {
-		/** Draw the pane for `lead` (undefined with no team lead), every open item, the last visit, and the time the view opened. */
-		render({ lead, items, visitedAt, openedAt }) {
+		/** Draw the pane for `lead` (undefined with no team lead), every open item, open start cards, the last visit, and the time the view opened. */
+		render({ lead, items, startCards = [], visitedAt, openedAt }) {
 			title.textContent = lead === undefined ? "Since you last looked" : `${lead.id} — since you last looked`;
 			lastVisit.textContent = lead === undefined ? "" : visitedAt === null ? "first visit" : `last visit ${clock(visitedAt)}`;
 			span.textContent = lead === undefined ? "" : `${visitedAt === null ? "first visit" : clock(visitedAt)} → ${clock(openedAt)} · ${lead.task} · ${lead.status}${lead.reading === undefined ? "" : ` · ${readingNote(lead.reading)}`}`;
+			const total = items.length + startCards.length;
 			summary.textContent =
-				lead === undefined && items.length === 0
+				lead === undefined && total === 0
 					? "No team lead is running. You can still talk to the orchestrator below."
-					: items.length === 0
+					: total === 0
 						? "Nothing needs you."
-						: `${plural(items.length, "item needs", "items need")} you.`;
-			draw({ lead, items });
+						: `${plural(total, "item needs", "items need")} you.`;
+			draw({ lead, items, startCards });
+		},
+		/** Re-evaluate button disabled state when host link status changes. */
+		update() {
+			if (last !== undefined) draw(last);
 		},
 	};
 }

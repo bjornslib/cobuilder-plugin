@@ -10,6 +10,7 @@ import { conversationView, type Redact } from "../conversation_view/conversation
 import { saveCostTarget } from "../cost_target/cost_route.ts";
 import { guardGoalExecution } from "../cost_target/stop_at_target.ts";
 import { dayRoute } from "../day_report/day_route.ts";
+import { confirmStartCard, startCardReason } from "../orchestrator_start/confirm_start.ts";
 import { AnswerSwitchRefused } from "../policy_source/answer_switch.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
@@ -141,6 +142,24 @@ async function admitCostTarget(req: IncomingMessage, res: ServerResponse, o: Pag
 	sendJson(res, status, redactStrings(o.host.redact, body));
 }
 
+/** `POST /api/start-card`: confirm or reject a proposed co-orchestrator start card. */
+async function admitStartCard(req: IncomingMessage, res: ServerResponse, o: PageOptions): Promise<void> {
+	let body: unknown;
+	try {
+		body = JSON.parse((await bodyOf(req)).toString("utf8"));
+	} catch {
+		body = null;
+	}
+	const record = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+	const { cardId, hash, decision } = record;
+	if (typeof cardId !== "string" || cardId === "" || typeof hash !== "string" || hash === "" || (decision !== "confirm" && decision !== "reject")) {
+		return sendJson(res, 400, { error: "The start card needs cardId, hash, and confirm or reject." });
+	}
+	const outcome = await confirmStartCard(o.host, { cardId, hash, decision });
+	const reason = startCardReason(outcome);
+	sendJson(res, 200, { outcome, ...(reason === undefined ? {} : { reason }) });
+}
+
 async function route(req: IncomingMessage, res: ServerResponse, o: PageOptions): Promise<void> {
 	const path = new URL(req.url ?? "/", "http://page").pathname;
 	if (!path.startsWith("/api/")) return req.method === "GET" ? servePageFile(path, res) : send(res, 405, "text/plain", "method not allowed");
@@ -154,6 +173,7 @@ async function route(req: IncomingMessage, res: ServerResponse, o: PageOptions):
 	if (path === "/api/policy" && req.method === "POST" && o.policy !== undefined) return admitPolicy(req, res, o.policy);
 	if (path === "/api/settings" && req.method === "POST" && o.settings !== undefined) return admitSettings(req, res, o, o.settings);
 	if (path === "/api/cost-target" && req.method === "POST") return admitCostTarget(req, res, o);
+	if (path === "/api/start-card" && req.method === "POST") return admitStartCard(req, res, o);
 	sendJson(res, 404, { error: "not found" });
 }
 

@@ -22,7 +22,7 @@ export type OrchestratorRecord = {
 
 export type Owned = { orchestratorId?: string };
 
-const OrchestratorRecords = defineDoc<{ orchestrators: Record<string, OrchestratorRecord> }>({
+export const OrchestratorRecords = defineDoc<{ orchestrators: Record<string, OrchestratorRecord> }>({
 	kind: ORCHESTRATOR_RECORD_KIND,
 	version: 1,
 	scope: "session",
@@ -35,13 +35,17 @@ export function ownerOf(record: Owned, chiefId: string): string {
 	return record.orchestratorId ?? chiefId;
 }
 
+/** List every open co-orchestrator record (`closedAs === undefined`) in start order. */
+export async function openOrchestratorRecords(harness: Harness, chiefId: string): Promise<OrchestratorRecord[]> {
+	const stored = (await harness.snapshot(OrchestratorRecords, BACKGROUND_CONTEXT))?.orchestrators ?? {};
+	return Object.values(stored)
+		.filter((record) => record.closedAs === undefined && record.orchestratorId !== chiefId)
+		.toSorted((a, b) => a.startedAt - b.startedAt);
+}
+
 /** List the chief first followed by every open co-orchestrator record (`closedAs === undefined`). */
 export async function openOrchestrators(harness: Harness, chiefId: string): Promise<{ id: string; name: string }[]> {
-	const stored = (await harness.snapshot(OrchestratorRecords, BACKGROUND_CONTEXT))?.orchestrators ?? {};
-	const open = Object.values(stored)
-		.filter((record) => record.closedAs === undefined && record.orchestratorId !== chiefId)
-		.toSorted((a, b) => a.startedAt - b.startedAt)
-		.map((record) => ({ id: record.orchestratorId, name: record.name }));
+	const open = (await openOrchestratorRecords(harness, chiefId)).map((record) => ({ id: record.orchestratorId, name: record.name }));
 	return [{ id: chiefId, name: "chief" }, ...open];
 }
 

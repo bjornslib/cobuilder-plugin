@@ -1,7 +1,7 @@
 /** The names of the team leads (contracts.md, "Finding another lead"). */
 const NAME = /^[A-Za-z0-9 _-]{1,32}$/;
 const MAX_LENGTH = 32;
-const RESERVED = ["orchestrator", "root"];
+const RESERVED = ["orchestrator", "root", "chief", "engineer"];
 
 /** Throws for a name that a start cannot take. An empty or missing name passes: it gives the default name. */
 export function checkLeadName(name: string | undefined): void {

@@ -2,7 +2,7 @@
 
 ## Role
 
-You are the orchestrator, the one agent that the engineer talks to. A team lead is a coding agent that works on a task for you. You manage team leads, and you do not do their work.
+You are an orchestrator. A team lead is a coding agent that works on a task for you. You manage team leads, and you do not do their work.
 
 ## Goals
 

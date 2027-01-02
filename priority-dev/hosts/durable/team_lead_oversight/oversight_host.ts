@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Models } from "@earendil-works/pi-ai/models";
-import { type ConversationId, createRegistry, defineExtension, Harness, type Storage } from "@earendil-works/pi-durable";
+import { type ConversationId, type ConversationInit, createRegistry, defineExtension, Harness, type Storage } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { createBoard } from "@howaboua/pi-durable-board";
 import type { ProcessPort } from "../../../core/host_ports.ts";
@@ -48,7 +48,9 @@ import { figuresAtStop } from "../stop_delivery/stop_figures.ts";
 import type { LeadActivity, LeadStats, StartedProcess, TeamLeadRecord, TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import { catchUpTeamLeads } from "../team_lead_registry/missed_work.ts";
 import { checkLeadName, freeLeadName } from "../team_lead_registry/lead_names.ts";
-import { ownerOf } from "../orchestrator_registry/orchestrator_records.ts";
+import { openOrchestrators, ownerOf } from "../orchestrator_registry/orchestrator_records.ts";
+import { admitPendingCardStarts } from "../orchestrator_start/confirm_start.ts";
+import { proposeOrchestratorTool } from "../orchestrator_start/propose_tool.ts";
 import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.ts";
 import { providerRecovery, type RecoveryTimer } from "../provider_recovery/provider_recovery.ts";
 import { adoptTeamLeads, allTeamLeadRecords, grantResetText, leadModel, leadModels, noRestartOf, saveLeadModel, saveTeamLeadRecord, teamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
@@ -81,6 +83,11 @@ export const ORCHESTRATOR_INSTRUCTIONS = readFileSync(new URL("../../../agents/o
 	.trim()
 	// A function, so that a `$` in the rules stays as written.
 	.replace("<!-- reply rules -->", () => readFileSync(new URL("../orchestrator_judgement/orchestrator_instructions.md", import.meta.url), "utf8").trim());
+
+const CHIEF_PART = readFileSync(new URL("../../../agents/chief_part.md", import.meta.url), "utf8").trim();
+const CO_ORCHESTRATOR_PART = readFileSync(new URL("../../../agents/co_orchestrator_part.md", import.meta.url), "utf8").trim();
+export const CHIEF_INSTRUCTIONS = `${ORCHESTRATOR_INSTRUCTIONS}\n\n${CHIEF_PART}`;
+export const CO_ORCHESTRATOR_INSTRUCTIONS = `${ORCHESTRATOR_INSTRUCTIONS}\n\n${CO_ORCHESTRATOR_PART}`;
 
 /** Something that happened in the host that a probe can log. The host emits each one once, in the order that it happened. */
 export type OversightEvent =
@@ -191,6 +198,10 @@ export type OversightHost = {
 		saveWip?(record: Readonly<TeamLeadRecord>): Promise<boolean> | boolean;
 		pushWork?(childId: string, workFolder?: string): Promise<unknown>;
 	};
+	/** Create a co-orchestrator conversation with read-only board and co-orchestrator role instructions. */
+	coOrchestrator?: {
+		create(o: { model: string; init: ConversationInit }): Promise<string>;
+	};
 };
 
 async function abortConversationWork(harness: Harness, conv: Awaited<ReturnType<Harness["root"]>>): Promise<void> {
@@ -292,6 +303,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		const rawNames = [...new Set([...secretNames(task), ...inputNames])];
 		const names = isReadOnly ? rawNames.filter((name) => !GITHUB_TOKEN_NAMES.has(name)) : rawNames;
 		if (options.secrets !== undefined) await learnSecrets(ports, options.secrets, names);
+		const orchNames = (await openOrchestrators(currentHarness(), String(rootId))).map((o) => o.name);
 		let saved = false;
 		const save = async ({ childId, sessionFile, secrets = names, model, subAgentModel, baseCommit, workFolder }: StartedProcess) => {
 			// No await between the choice of the name and `remember`, so concurrent starts get different names.
@@ -299,7 +311,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			const resolvedBaseCommit = baseCommit ?? askedBaseCommit;
 			const resolvedWorkFolder = workFolder ?? route.workFolder?.(childId) ?? sharedWorkFolder;
 			const record: TeamLeadRecord = {
-				childId, task, sessionFile, secrets, grantRule: 1 as const, startedAt: now(), name: freeLeadName(requested, childId, memory.names.values()),
+				childId, task, sessionFile, secrets, grantRule: 1 as const, startedAt: now(), name: freeLeadName(requested, childId, [...memory.names.values(), ...orchNames]),
 				...(orchestratorId === undefined ? {} : { orchestratorId }),
 				...(resolvedModel === undefined ? {} : { model: resolvedModel }),
 				...(subAgentModel === undefined ? {} : { subAgentModel }),
@@ -492,9 +504,21 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	if (options.secrets !== undefined) await learnWholeVault(ports, { vaultDir: options.secrets.vaultDir, envFile: options.secrets.launch?.envFile, redactor: options.secrets.redactor });
 	const registry = createRegistry();
 	registry.install(tools);
-	const boardExtension = readOnlyBoard(board, (id) => id === rootId);
+	const orchestratorIds = new Set<ConversationId>();
+	const boardExtension = readOnlyBoard(board, (id) => orchestratorIds.has(id));
 	registry.install(boardExtension);
 	registry.install(refusedCallGuard);
+	const proposeTool = proposeOrchestratorTool({
+		harness: currentHarness,
+		chiefId: () => String(rootId),
+		takenLeadNames: () => memory.names.values(),
+		readConfig: fileConfig,
+		defaultOrchestratorModel: options.model,
+		...(options.modelCheck === undefined ? {} : { checkModel: options.modelCheck }),
+		now,
+	});
+	const chiefTools = defineExtension({ name: "chief-orchestrator", tools: [proposeTool] });
+	registry.install(chiefTools);
 	const boardPress = heldPostPressTask(board.tool);
 	registry.install(defineExtension({ name: "held-post-press", tasks: [boardPress] }));
 	const storage = await openNodeSqliteStorage(options.storeFile);
@@ -502,11 +526,16 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	harness = await Harness.open(storage, { models: abortableModels(withSeatModel(rawModels)), registry }, BACKGROUND_CONTEXT);
 	board.bind(harness, storage);
 	await waiting.start(memory);
-	const agent = { model, extensions: [tools, boardExtension, refusedCallGuard], instructions: options.instructions ?? ORCHESTRATOR_INSTRUCTIONS };
+	const coExtensions = [tools, boardExtension, refusedCallGuard];
+	const agent = { model, extensions: [...coExtensions, chiefTools], instructions: options.instructions ?? CHIEF_INSTRUCTIONS };
 	const root = await harness.root(BACKGROUND_CONTEXT, { agent });
 	// `root` sets the agent only when it makes the conversation, so a root of an older store gets the model, the selection, and the instructions here.
 	await root.configure(agent, BACKGROUND_CONTEXT);
 	rootId = root.id;
+	orchestratorIds.add(root.id);
+	for (const { id } of await openOrchestrators(harness, String(root.id))) {
+		orchestratorIds.add(Number(id) as ConversationId);
+	}
 	leadBoard = teamLeadBoard({ harness, storage, board, extension: boardExtension, orchestratorId: root.id, redact, budgetMs: options.boardBudgetMs, leads: () => [...memory.names].map(([childId, name]) => ({ childId, name })), running: (childId) => route.running?.(childId) === true });
 	threads.bind({ harness, orchestratorId: root.id, seats: leadBoard });
 	const [opened, orchestratorId] = [harness, String(root.id)];
@@ -626,6 +655,21 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			suppressExit: exits.suppress,
 			pushWork: (childId, workFolder) => pushAndNotify(childId, workFolder),
 		},
+		coOrchestrator: {
+			async create({ model: coModel, init }) {
+				const conv = await opened.createConversation(
+					{
+						ownership: { kind: "ownerless" },
+						agent: { model: modelRef(coModel), extensions: coExtensions, instructions: options.instructions ?? CO_ORCHESTRATOR_INSTRUCTIONS },
+						init,
+					},
+					BACKGROUND_CONTEXT,
+				);
+				await opened.commit((tx) => board.enrol(tx, { conversationId: conv.id, anchorConversationId: root.id }), BACKGROUND_CONTEXT);
+				orchestratorIds.add(conv.id);
+				return String(conv.id);
+			},
+		},
 	};
 	hostRef = host;
 	const savedStops = await waiting.savedStops();
@@ -657,7 +701,13 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			redact,
 		});
 
+		for (const each of await openOrchestrators(harness, String(root.id))) {
+			if (each.id === String(root.id)) continue;
+			orchestratorIds.add(Number(each.id) as ConversationId);
+			await harness.commit((tx) => board.enrol(tx, { conversationId: Number(each.id) as ConversationId, anchorConversationId: root.id }), BACKGROUND_CONTEXT);
+		}
 		harness.resume();
+		await admitPendingCardStarts(harness, String(root.id));
 		// Before a press can come: a start that this settles must not be one of this run.
 		await settleHeldStarts({ harness, storage, orchestratorId: String(root.id) }, now);
 		await reportInterruptedCalls(harness, String(root.id), redact);

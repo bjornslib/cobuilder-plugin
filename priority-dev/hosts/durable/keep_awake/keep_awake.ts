@@ -4,6 +4,7 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { type ConversationId, InboxDoc, LiveDoc } from "@earendil-works/pi-durable";
 import { leadWaitsForEngineer } from "../../../core/policy_execution/priority_policy.ts";
 import { openAttentionItems } from "../attention_notification/attention_item.ts";
+import { openOrchestrators } from "../orchestrator_registry/orchestrator_records.ts";
 import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { newestReadingsOf } from "../waiting_lead/waiting_state.ts";
@@ -27,11 +28,14 @@ const interval = (ms: number, run: () => Promise<void>) => {
 	return () => clearInterval(timer);
 };
 
-/** True while the orchestrator has a run, or an input waits for one. */
+/** True while any open orchestrator (chief or co-orchestrator) has a run, or an input waits for one. */
 async function orchestratorBusy({ harness, orchestratorId }: OversightHost): Promise<boolean> {
-	const id = Number(orchestratorId) as ConversationId;
-	if ((await harness.snapshot(LiveDoc, id, BACKGROUND_CONTEXT))?.run !== undefined) return true;
-	return ((await harness.snapshot(InboxDoc, id, BACKGROUND_CONTEXT))?.items.length ?? 0) > 0;
+	for (const orch of await openOrchestrators(harness, orchestratorId)) {
+		const id = Number(orch.id) as ConversationId;
+		if ((await harness.snapshot(LiveDoc, id, BACKGROUND_CONTEXT))?.run !== undefined) return true;
+		if (((await harness.snapshot(InboxDoc, id, BACKGROUND_CONTEXT))?.items.length ?? 0) > 0) return true;
+	}
+	return false;
 }
 
 /** The waits on the engineer that are open: a stop of a team lead that waits on him, or an attention item. Each has a name for as long as it lasts, and its start. */

@@ -23,7 +23,7 @@ Memory (before Gate 3, or Gate 2): absent
 ## Slices
 
 - [x] Slice 1 — Each team lead and item names its owner   score: 1 on attempt 2   note: Attempt 1 0.375 FAIL; Attempt 2 1.00 PASS
-- [ ] Slice 2 — A confirmed start card starts a co-orchestrator   score: —   note: —
+- [ ] Slice 2 — A confirmed start card starts a co-orchestrator   score: 0.875 (C1–C7 1.00; live C8 deferred)   note: Code validated (C1–C7 1.00); live studio record C8 deferred to Lightning batch
 - [ ] Slice 3 — A co-orchestrator runs its own team lead   score: —   note: —
 - [ ] Slice 4 — After a studio start, every orchestrator comes back   score: —   note: —
 - [ ] Slice 5 — A studio report measures several orchestrators   score: —   note: —
