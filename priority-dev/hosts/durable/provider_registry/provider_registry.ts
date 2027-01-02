@@ -2,10 +2,10 @@ import type { Provider } from "@earendil-works/pi-ai";
 import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
 import { createProvider } from "@earendil-works/pi-ai/models";
 import { amazonBedrockProvider } from "@earendil-works/pi-ai/providers/amazon-bedrock";
-import { anthropicProvider } from "@earendil-works/pi-ai/providers/anthropic";
 import { githubCopilotProvider } from "@earendil-works/pi-ai/providers/github-copilot";
 import { nvidiaProvider } from "@earendil-works/pi-ai/providers/nvidia";
 import { openrouterProvider } from "@earendil-works/pi-ai/providers/openrouter";
+import { buildClaudeSdkPiAiProvider, type ClaudeSdkResolvedAuth } from "./claude_sdk_auth.ts";
 
 export type AuthKind =
 	| "api_key"
@@ -141,7 +141,8 @@ const PROVIDERS: readonly ProviderDefinition[] = [
 		authKind: "claude_sdk_token",
 		keyEnvVars: ["CLAUDE_CODE_OAUTH_TOKEN"],
 		redactedEnvVars: ["CLAUDE_CODE_OAUTH_TOKEN"],
-		buildPiAiProvider: () => anthropicProvider(),
+		buildPiAiProvider: (modelIds, resolved) =>
+			buildClaudeSdkPiAiProvider(modelIds, "anthropic-subscription", resolved as ClaudeSdkResolvedAuth | undefined),
 	},
 	{
 		id: "amazon-bedrock",
@@ -156,6 +157,14 @@ const PROVIDER_MAP = new Map<string, ProviderDefinition>(PROVIDERS.map((provider
 
 /** Returns the provider definition for `id`, or `undefined` if unknown. */
 export function getProvider(id: string): ProviderDefinition | undefined {
+	if (id === "claude-sdk") {
+		const base = PROVIDER_MAP.get("anthropic-subscription")!;
+		return {
+			...base,
+			buildPiAiProvider: (modelIds, resolved) =>
+				buildClaudeSdkPiAiProvider(modelIds, "claude-sdk", resolved as ClaudeSdkResolvedAuth | undefined),
+		};
+	}
 	return PROVIDER_MAP.get(id);
 }
 

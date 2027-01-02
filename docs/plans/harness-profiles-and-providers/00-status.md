@@ -25,7 +25,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [x] Slice 4 — Single provider registry replacing five hardcoded files and two key gaps   score: 1 on attempt 1   note: Attempt 1 1.00 PASS
 - [ ] Slice 5 — OpenRouter cross-harness key piping and Claude Code env mapping   score: —   note: —
 - [ ] Slice 6 — GitHub Copilot OAuth device flow and sealed auth injection   score: —   note: —
-- [ ] Slice 7 — Anthropic 1P Pro/Max via pi-claude-subscription in bwrap   score: —   note: —
+- [x] Slice 7 — Anthropic 1P Pro/Max via pi-claude-subscription in bwrap   score: 1 on attempt 2   note: Attempt 1 0.67 FAIL; Attempt 2 1.00 PASS
 - [ ] Slice 8 — Anthropic 3P AWS Bedrock with bearer token and AWS profile SSO   score: —   note: —
 - [ ] Slice 9 — Host-side AWS SSO credential export, expiry detection, and device-code re-auth   score: —   note: —
 - [ ] Slice 10 — End-to-end four-provider matrix check, config validation, and OMP/Claude Code parity   score: —   note: —

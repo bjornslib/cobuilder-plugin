@@ -3,6 +3,7 @@
 // has no relative import. It imports only Node built-ins and Pi itself, which Pi gives to every extension.
 import { closeSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
+import { type AssistantMessage, createAssistantMessageEventStream } from "@earendil-works/pi-ai";
 import { DefaultPackageManager, getAgentDir, parseFrontmatter, SettingsManager } from "@earendil-works/pi-coding-agent";
 
 type Notice = { request_id: string; action: string; thread_id?: string; outcome: string };
@@ -25,7 +26,7 @@ type Registry = { spawn(pi: unknown, ctx: unknown, type: string, prompt: string,
 type Pi = {
 	events: { on(channel: string, handler: (data: unknown) => void): void };
 	registerTool(tool: object): void;
-	registerProvider(name: string, config: { apiKey: string }): void;
+	registerProvider(name: string, config: { apiKey: string; [key: string]: unknown }): void;
 	on(event: "session_start", handler: (event: unknown, ctx: SessionContext) => void): void;
 	on(event: "before_agent_start", handler: (event: RunStart, ctx: SessionContext) => void): void;
 	on(event: "tool_call", handler: (event: ToolCall, ctx: SessionContext) => Block | undefined): void;
@@ -412,14 +413,107 @@ function legacyProviderOf(name: string, configured: Record<string, string>): str
 	return undefined;
 }
 
+const CLAUDE_SDK_AUTH_SYMBOL = Symbol.for("priority-board:claude-sdk-auth");
+const CLAUDE_SDK_STRIPPED_ENV_VARS = [
+	"ANTHROPIC_API_KEY",
+	"ANTHROPIC_AUTH_TOKEN",
+	"CLAUDE_CODE_USE_BEDROCK",
+	"CLAUDE_CODE_USE_VERTEX",
+	"CLAUDE_CODE_USE_FOUNDRY",
+] as const;
+
+function buildSealedClaudeSdkChildEnv(
+	baseEnv: Record<string, string | undefined>,
+	oauthToken: string,
+	claudeConfigDir: string,
+): Record<string, string | undefined> {
+	const stripped = new Set<string>(CLAUDE_SDK_STRIPPED_ENV_VARS);
+	const next: Record<string, string | undefined> = {};
+	for (const [key, value] of Object.entries(baseEnv)) {
+		if (!stripped.has(key) && value !== undefined) next[key] = value;
+	}
+	next.CLAUDE_CODE_OAUTH_TOKEN = oauthToken;
+	next.CLAUDE_CONFIG_DIR = claudeConfigDir;
+	return next;
+}
+
+type SdkStream = AsyncIterable<unknown> & { result(): Promise<AssistantMessage> };
+type SdkProviderCtor = new (cfg: Record<string, unknown>) => {
+	streamSimple(model: unknown, context: unknown, options?: unknown): SdkStream;
+};
+
+function sdkErrorAssistant(model: Record<string, unknown>, errorMessage: string): AssistantMessage {
+	const zero = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };
+	return {
+		role: "assistant",
+		content: [],
+		api: (typeof model.api === "string" ? model.api : "anthropic-messages") as AssistantMessage["api"],
+		provider: typeof model.provider === "string" ? model.provider : "anthropic-subscription",
+		model: typeof model.id === "string" ? model.id : "claude-sonnet-4-6",
+		usage: zero,
+		stopReason: "error",
+		errorMessage,
+		timestamp: Date.now(),
+	};
+}
+
+function createClaudeSdkStreamSimple(oauthToken: string, claudeConfigDir: string, executablePath?: string) {
+	return (model: Record<string, unknown>, context: unknown, options?: unknown) => {
+		const out = createAssistantMessageEventStream();
+		void (async () => {
+			try {
+				const pkg = ["pi", "claude", "subscription"].join("-");
+				const mod = (await import(pkg)) as { ClaudeSdkProvider?: SdkProviderCtor };
+				if (typeof mod.ClaudeSdkProvider !== "function") throw new Error("pi-claude-subscription does not export ClaudeSdkProvider");
+				const childEnv = buildSealedClaudeSdkChildEnv(process.env, oauthToken, claudeConfigDir);
+				const sdk = new mod.ClaudeSdkProvider({ childEnv, ...(executablePath === undefined ? {} : { pathToClaudeCodeExecutable: executablePath }) });
+				const inner = sdk.streamSimple(model, context, options);
+				for await (const event of inner) out.push(event as Parameters<typeof out.push>[0]);
+				out.end(await inner.result());
+			} catch (error) {
+				const failed = sdkErrorAssistant(model, error instanceof Error ? error.message : String(error));
+				out.push({ type: "error", reason: "error", error: failed });
+				out.end(failed);
+			}
+		})();
+		return out;
+	};
+}
+
+function registerClaudeSdkToken(pi: Pi, cred: Record<string, unknown>): void {
+	if (typeof cred.provider !== "string" || cred.provider === "") return;
+	if (typeof cred.oauthToken !== "string" || cred.oauthToken === "") return;
+	if (typeof cred.claudeConfigDir !== "string" || cred.claudeConfigDir === "") return;
+	const executablePath = typeof cred.executablePath === "string" && cred.executablePath !== "" ? cred.executablePath : undefined;
+	const sealed = Object.freeze({
+		provider: cred.provider,
+		oauthToken: cred.oauthToken,
+		claudeConfigDir: cred.claudeConfigDir,
+		...(executablePath === undefined ? {} : { executablePath }),
+		strippedEnvVars: [...CLAUDE_SDK_STRIPPED_ENV_VARS],
+		childEnv: (baseEnv: Record<string, string | undefined> = process.env) =>
+			buildSealedClaudeSdkChildEnv(baseEnv, cred.oauthToken as string, cred.claudeConfigDir as string),
+	});
+	(globalThis as { [key: symbol]: unknown })[CLAUDE_SDK_AUTH_SYMBOL] = sealed;
+	pi.registerProvider(cred.provider, {
+		name: "Anthropic (Claude Pro/Max)",
+		apiKey: "claude-code-login",
+		api: "anthropic-messages",
+		baseUrl: "claude-agent-sdk://local",
+		streamSimple: createClaudeSdkStreamSimple(cred.oauthToken, cred.claudeConfigDir, executablePath),
+	});
+}
+
 function registerFd3Line(pi: Pi, line: string, configured: Record<string, string>): void {
 	const trimmed = line.trim();
 	if (trimmed === "") return;
 	if (trimmed.startsWith("{")) {
 		try {
-			const cred = JSON.parse(trimmed) as { kind?: unknown; provider?: unknown; key?: unknown };
+			const cred = JSON.parse(trimmed) as Record<string, unknown>;
 			if (cred.kind === "api_key" && typeof cred.provider === "string" && typeof cred.key === "string" && cred.key !== "") {
 				pi.registerProvider(cred.provider, { apiKey: literalKey(cred.key) });
+			} else if (cred.kind === "claude_sdk_token") {
+				registerClaudeSdkToken(pi, cred);
 			}
 		} catch {
 			return;

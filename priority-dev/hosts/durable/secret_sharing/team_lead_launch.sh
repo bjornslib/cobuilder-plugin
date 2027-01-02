@@ -98,12 +98,33 @@ is_registry_key() {
   esac
 }
 
+json_escape() {
+  local s=$1
+  s=${s//\\/\\\\}
+  s=${s//\"/\\\"}
+  s=${s//$'\t'/\\t}
+  s=${s//$'\r'/\\r}
+  s=${s//$'\n'/\\n}
+  printf '"%s"' "$s"
+}
+
+json_claude_sdk_token() {
+  printf '{"kind":"claude_sdk_token","provider":"anthropic-subscription","oauthToken":%s,"claudeConfigDir":%s,"executablePath":%s}' \
+    "$(json_escape "$1")" "$(json_escape "$2")" "$(json_escape "$3")"
+}
+
 key_pipe=0
 key_lines=
 if [ "$file_count" -gt 0 ] && { [ "$sandbox_mode" = 0 ] || [ "$sandbox_mode" = 1 ]; }; then
   key_pipe=1
   for reg_key in ${PRIORITY_REGISTRY_KEYS:-}; do
     unset "$reg_key"
+  done
+fi
+if [ -n "${PRIORITY_CLAUDE_SDK_CONFIG_DIR:-}" ]; then
+  unset CLAUDE_CODE_OAUTH_TOKEN
+  for strip_var in ${PRIORITY_CLAUDE_SDK_STRIP_VARS:-}; do
+    unset "$strip_var"
   done
 fi
 
@@ -150,7 +171,11 @@ while [ "$i" -lt "$key_count" ]; do
       ;;
   esac
   if [ "$key_pipe" = 1 ] && is_registry_key "$key"; then
-    key_lines+="$key=$dotenv_value"$'\n'
+    if [ "$key" = CLAUDE_CODE_OAUTH_TOKEN ] && [ -n "${PRIORITY_CLAUDE_SDK_CONFIG_DIR:-}" ]; then
+      key_lines+=$(json_claude_sdk_token "$dotenv_value" "$PRIORITY_CLAUDE_SDK_CONFIG_DIR" "${PRIORITY_CLAUDE_SDK_EXEC:-}")$'\n'
+    else
+      key_lines+="$key=$dotenv_value"$'\n'
+    fi
   else
     export "$key=$dotenv_value"
   fi
@@ -181,6 +206,9 @@ install_files() {
 
 if [ "$sandbox_mode" = 0 ]; then
   install_files
+  if [ -n "${PRIORITY_CLAUDE_SDK_CONFIG_DIR:-}" ]; then
+    export CLAUDE_CONFIG_DIR="$PRIORITY_CLAUDE_SDK_CONFIG_DIR"
+  fi
   exec "$program" "$@"
 fi
 if [ "$sandbox_mode" = 3 ]; then
@@ -271,5 +299,8 @@ fi
 # HOME and /tmp hold what a team lead wrote, and no start may run it: bash reads no startup file, the harness and node keep no compiled
 # code, and node does not search $HOME/.node_modules.
 bwrap_args+=(--setenv JITI_FS_CACHE false --setenv NODE_DISABLE_COMPILE_CACHE 1 --setenv NODE_OPTIONS "${NODE_OPTIONS:+$NODE_OPTIONS }--no-global-search-paths")
+if [ -n "${PRIORITY_CLAUDE_SDK_CONFIG_DIR:-}" ]; then
+  bwrap_args+=(--setenv CLAUDE_CONFIG_DIR "$PRIORITY_CLAUDE_SDK_CONFIG_DIR")
+fi
 bwrap_args+=(--remount-ro / --setenv HOME "$work" --setenv "$agent_var" "$agent" --chdir "$work" --unshare-pid --die-with-parent -- bash --norc --noprofile -c '. "$1/nvm.sh"; shift; exec "$@"' inner "$nvm" "$program" "$@")
 exec "${bwrap_args[@]}"

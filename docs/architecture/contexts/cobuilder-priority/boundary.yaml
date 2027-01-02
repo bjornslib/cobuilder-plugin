@@ -25,7 +25,8 @@ name: "cobuilder-priority: a live reader of session stops, with a pane for marks
 # Checked on 2027-01-01 (HEAD 23410ecc): updated verified_at and edges for ensemble-shapes Slice 13 (repo_workspace/git_behind.ts, repo_workspace/git_sync.ts re-exports, deduplicated localGit/bindGit in git_push.ts, behindNoticesForLead wired into oversight_host steer delivery, and agents/team_lead.md self-merge instructions).
 # Checked on 2027-01-01 (HEAD 0789f8e8): updated verified_at and edges for ensemble-shapes Slice 14 (workspace modes, read-only fixed-commit clones in repo_mirror.ts/job_repo.ts, readOnlyWorkDir in sandbox_argv.ts/team_lead_launch.ts/team_lead_launch.sh, sharedWith resolution and push suppression in rpc_team_lead_route.ts/oversight_host.ts/take_down_tool.ts, allTeamLeadRecords in team_lead_records.ts, and shared-folder writer rule in agents/team_lead.md).
 # Checked on 2027-01-01 (HEAD 5668ab7b): updated verified_at and edges for harness-profiles-and-providers Slice 4 (provider_registry/provider_registry.ts centralizing AuthKind, ProviderId, key/redaction env vars, stop-reader bindings, and pi-ai builders; migrating orchestrator_model.ts, host_models.ts, team_lead_launch.ts/.sh, priority-board.ts, stop_reader_launch.ts, secret_redaction.ts, and tools/machines/lightning_studio/host.sh).
-verified_at: 5668ab7bb686422315812ab83c62a2a5fbd4afc1
+# Checked on 2027-01-02 (HEAD e586afa3): updated verified_at and edges for harness-profiles-and-providers Slice 7 (provider_registry/claude_sdk_auth.ts, provider_registry.ts anthropic-subscription/claude-sdk builder, team_lead_launch.ts/.sh claudeSdk bwrap mounts and fd-3 claude_sdk_token delivery, priority-board.ts sealed claude-sdk-auth childEnv handling).
+verified_at: e586afa3f27f178fd6b967c5c5a03db9d959bca7
 
 public_interface:
   - "priority-dev/hosts/claude-code/.claude-plugin/plugin.json (userConfig: priority_dev_dir, program, timeout_seconds, llm_api_key)"
@@ -356,12 +357,18 @@ modules:
     allowed_inbound: [durable_orchestrator_host, durable_oversight_host, durable_deliver_stop, durable_engineer_press, durable_scenario_replay, durable_telegram_gateway, durable_web_gateway, durable_press_held_post, durable_board_wake, durable_report_interrupted_calls, durable_held_start, durable_waiting_state, durable_missed_work, durable_stop_at_target]
     allowed_outbound: []
     rule: "Leaf. Hands one host input to the orchestrator conversation under a request id. Durable keeps the first input of a request id. Engine-bound (pi-durable, chord)."
+  - id: durable_claude_sdk_auth
+    path: priority-dev/hosts/durable/provider_registry/claude_sdk_auth.ts
+    public_interface: [CLAUDE_SDK_STRIPPED_ENV_VARS, ClaudeSdkLaunchMounts, Fd3ClaudeSdkCredential, ClaudeSdkResolvedAuth, resolveClaudeSdkLaunch, buildClaudeSdkChildEnv, claudeSdkChildEnv, buildClaudeSdkPiAiProvider]
+    allowed_inbound: [durable_provider_registry, durable_team_lead_launch]
+    allowed_outbound: []
+    rule: "Leaf. Resolves claude-sdk.json executable and per-job CLAUDE_CONFIG_DIR mounts, builds isolated ClaudeSdkProvider childEnv without mutating process.env, and builds the pi-ai provider for anthropic-subscription and claude-sdk. Engine-bound (pi-ai)."
   - id: durable_provider_registry
     path: priority-dev/hosts/durable/provider_registry/provider_registry.ts
     public_interface: [AuthKind, ProviderId, StopReaderSpec, ProviderDefinition, ProviderSpec, openRouterIgnore, getProvider, allProviders, allRegistryKeyEnvVars, allRedactedKeyEnvVars, keyVarToProviderMap]
     allowed_inbound: [durable_orchestrator_model, durable_host_models, durable_team_lead_launch, durable_stop_reader_launch, durable_secret_redaction]
-    allowed_outbound: []
-    rule: "Leaf. Central provider registry for AuthKind, ProviderId, keyEnvVars, redactedEnvVars, stopReader bindings, and pi-ai provider builders. Engine-bound (pi-ai)."
+    allowed_outbound: [durable_claude_sdk_auth]
+    rule: "Central provider registry for AuthKind, ProviderId, keyEnvVars, redactedEnvVars, stopReader bindings, and pi-ai provider builders (delegating anthropic-subscription/claude-sdk to claude_sdk_auth). Engine-bound (pi-ai)."
   - id: durable_orchestrator_model
     path: priority-dev/hosts/durable/conversation_host/orchestrator_model.ts
     public_interface: [ModelRef, modelRef, openRouterIgnore, realModels, abortableModels]
@@ -882,8 +889,8 @@ modules:
     path: priority-dev/hosts/durable/secret_sharing/team_lead_launch.ts
     public_interface: [SandboxSetting, LaunchOptions, teamLeadArgv, inspectorArgv, gitArgv, modelListArgv, TEAM_LEAD_MARK]
     allowed_inbound: [durable_model_check, durable_oversight_host, durable_repo_git, durable_rpc_team_lead_route, durable_web_page_host, durable_workspace_inspection, durable_workspace_inspection_tool, durable_oversight_tools, durable_config_model_check, durable_lead_processes, durable_team_file]
-    allowed_outbound: [durable_coding_harness, durable_launch_spec, durable_provider_registry, durable_secret_vault, durable_team_lead_sandbox, OUT:priority-dev/team_lead_extension/priority-board.ts]
-    rule: "The argv of a team lead, an inspector, or a git command with only the named secrets, through team_lead_launch.sh (read as text) with registry key env vars injected from provider_registry. It also reads team_lead_extension/priority-board.ts as text, and the script writes it into the agent folder of a sandboxed lead, or of a lead with boardExtension (then given with -e). When readOnlyWorkDir or access is read, it strips GitHub tokens and binds workDir read-only (--ro-bind)."
+    allowed_outbound: [durable_coding_harness, durable_launch_spec, durable_claude_sdk_auth, durable_provider_registry, durable_secret_vault, durable_team_lead_sandbox, OUT:priority-dev/team_lead_extension/priority-board.ts]
+    rule: "The argv of a team lead, an inspector, or a git command with only the named secrets, through team_lead_launch.sh (read as text) with registry key env vars injected from provider_registry. Supports optional claudeSdk mounts (roExecutablePath read-only, rwClaudeConfigDir read-write and CLAUDE_CONFIG_DIR setenv), strips conflicting Anthropic/cloud env vars, and streams claude_sdk_token on fd 3. It also reads team_lead_extension/priority-board.ts as text, and the script writes it into the agent folder of a sandboxed lead, or of a lead with boardExtension (then given with -e). When readOnlyWorkDir or access is read, it strips GitHub tokens and binds workDir read-only (--ro-bind)."
   - id: durable_sub_agent_files
     path: priority-dev/hosts/durable/coding_harness/pi/sub_agents/sub_agent_files.ts
     public_interface: [subAgentFiles]

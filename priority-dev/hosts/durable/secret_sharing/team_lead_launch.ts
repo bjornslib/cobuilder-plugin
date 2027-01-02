@@ -1,8 +1,9 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
 import type { CodingHarnessAdapter, HarnessCommand } from "../coding_harness/coding_harness.ts";
 import type { AccessMode } from "../goal_delivery/launch_spec.ts";
-import { allRegistryKeyEnvVars, keyVarToProviderMap } from "../provider_registry/provider_registry.ts";
+import { CLAUDE_SDK_STRIPPED_ENV_VARS, type ClaudeSdkLaunchMounts, resolveClaudeSdkLaunch } from "../provider_registry/claude_sdk_auth.ts";
+import { allRegistryKeyEnvVars, getProvider, keyVarToProviderMap } from "../provider_registry/provider_registry.ts";
 import { SECRET_NAME } from "./secret_vault.ts";
 import { teamLeadAgentDir } from "../team_lead_sandbox/team_lead_sandbox.ts";
 
@@ -22,6 +23,8 @@ export type LaunchOptions = {
 	/** Arguments for the coding harness after its session arguments, such as a tool list. An inspector does not use them. */
 	piArgs?: string[];
 	sandbox?: SandboxSetting;
+	/** Optional Anthropic 1P Claude SDK mounts (`roExecutablePath` and `rwClaudeConfigDir`). */
+	claudeSdk?: ClaudeSdkLaunchMounts;
 };
 
 /** The environment variable that marks each process of one team lead. Its value is the childId. */
@@ -30,13 +33,22 @@ export const TEAM_LEAD_MARK = "PRIORITY_TEAM_LEAD";
 const SCRIPT = readFileSync(new URL("./team_lead_launch.sh", import.meta.url), "utf8");
 const ROLE_PROMPT = readFileSync(new URL("../../../agents/team_lead.md", import.meta.url), "utf8");
 
-function scriptWithPreamble(childId?: string): string {
+function scriptWithPreamble(o: { childId?: string; claudeSdk?: ClaudeSdkLaunchMounts } = {}): string {
 	const registryKeys = allRegistryKeyEnvVars().join(" ");
 	const keyProviders = JSON.stringify(keyVarToProviderMap()).replaceAll("'", `'\\''`);
+	const claudeSdkVars =
+		o.claudeSdk === undefined
+			? []
+			: [
+					`PRIORITY_CLAUDE_SDK_EXEC='${o.claudeSdk.roExecutablePath.replaceAll("'", `'\\''`)}'`,
+					`PRIORITY_CLAUDE_SDK_CONFIG_DIR='${o.claudeSdk.rwClaudeConfigDir.replaceAll("'", `'\\''`)}'`,
+					`PRIORITY_CLAUDE_SDK_STRIP_VARS='${CLAUDE_SDK_STRIPPED_ENV_VARS.join(" ")}'`,
+				];
 	const lines = [
 		`PRIORITY_REGISTRY_KEYS='${registryKeys}'`,
 		`PRIORITY_REGISTRY_KEY_PROVIDERS='${keyProviders}'`,
-		...(childId === undefined ? [] : [`export ${TEAM_LEAD_MARK}='${childId.replaceAll("'", `'\\''`)}'`]),
+		...claudeSdkVars,
+		...(o.childId === undefined ? [] : [`export ${TEAM_LEAD_MARK}='${o.childId.replaceAll("'", `'\\''`)}'`]),
 		SCRIPT,
 	];
 	return lines.join("\n");
@@ -60,14 +72,16 @@ function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; codi
 	const files = o.files.flatMap(({ path, text }) => [path, text]);
 	if (o.inspector && o.folder === undefined) throw new Error("An inspector needs a folder");
 	if (sandbox !== undefined && !o.inspector && (o.workDir === undefined || o.sessionFile === undefined)) throw new Error("A sandboxed team lead needs a work folder and session file");
+	const readOnly = sandbox === undefined ? [] : o.claudeSdk === undefined ? sandbox.readOnly : [...sandbox.readOnly, o.claudeSdk.roExecutablePath];
+	const writable = sandbox === undefined ? [] : o.claudeSdk === undefined ? (sandbox.writable ?? []) : [...(sandbox.writable ?? []), o.claudeSdk.rwClaudeConfigDir];
 	const metadata = sandbox === undefined
 		? o.inspector ? ["3", o.folder as string] : ["0"]
 		: [
 				o.inspector ? "2" : readOnlyWork ? "5" : "1",
-				String(sandbox.readOnly.length),
-				...sandbox.readOnly,
-				String((sandbox.writable ?? []).length),
-				...(sandbox.writable ?? []),
+				String(readOnly.length),
+				...readOnly,
+				String(writable.length),
+				...writable,
 				sandbox.nvmDir,
 				sandbox.agentTemplateDir,
 				o.inspector ? "" : teamLeadAgentDir(o.sessionFile as string),
@@ -75,8 +89,27 @@ function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; codi
 				o.inspector ? "" : o.sessionFile as string,
 			];
 	const [mode, ...settings] = metadata as [string, ...string[]];
-	const script = scriptWithPreamble(o.childId);
+	const script = scriptWithPreamble({ childId: o.childId, claudeSdk: o.claudeSdk });
 	return ["bash", "-c", script, "narrowed-launch", o.vaultDir, o.envFile ?? "", o.piPath ?? o.codingHarness.program, String(names.length), String(keys.length), mode, o.codingHarness.agentDirVariable, String(o.files.length), ...files, ...settings, ...names, ...keys, ...o.args];
+}
+
+function resolveAutoClaudeSdk(o: {
+	claudeSdk?: ClaudeSdkLaunchMounts;
+	sandbox?: SandboxSetting;
+	codingHarness: CodingHarnessAdapter;
+	model?: string;
+	piArgs?: string[];
+	sessionFile: string;
+}): ClaudeSdkLaunchMounts | undefined {
+	if (o.claudeSdk !== undefined) return o.claudeSdk;
+	if (o.sandbox === undefined) return undefined;
+	const chosen = o.codingHarness.modelOf(o.model ?? "", o.piArgs ?? []);
+	const slash = chosen.indexOf("/");
+	if (slash <= 0) return undefined;
+	if (getProvider(chosen.slice(0, slash))?.authKind !== "claude_sdk_token") return undefined;
+	const configPath = posix.join(o.sandbox.agentTemplateDir, "claude-sdk.json");
+	if (!existsSync(configPath)) return undefined;
+	return resolveClaudeSdkLaunch({ claudeSdkConfigPath: configPath, jobDir: posix.dirname(posix.dirname(o.sessionFile)) }).mounts;
 }
 
 /**
@@ -87,6 +120,7 @@ function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; codi
 export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: string; workDir?: string; boardExtension?: boolean; codingHarness: CodingHarnessAdapter; model?: string; subAgentModel?: string; readOnlyWorkDir?: boolean; access?: AccessMode }): string[] {
 	const codingHarness = o.codingHarness;
 	const sandboxed = o.sandbox !== undefined;
+	const claudeSdk = resolveAutoClaudeSdk(o);
 	const command = codingHarness.leadCommand({
 		sessionFile: o.sessionFile,
 		agentDir: teamLeadAgentDir(o.sessionFile),
@@ -98,7 +132,7 @@ export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: 
 		subAgentModel: o.subAgentModel,
 	});
 	// The session file of a team lead has its childId as its name.
-	return narrowedArgv({ ...o, codingHarness, files: command.files, args: command.args, childId: posix.parse(o.sessionFile).name });
+	return narrowedArgv({ ...o, ...(claudeSdk === undefined ? {} : { claudeSdk }), codingHarness, files: command.files, args: command.args, childId: posix.parse(o.sessionFile).name });
 }
 
 /**
