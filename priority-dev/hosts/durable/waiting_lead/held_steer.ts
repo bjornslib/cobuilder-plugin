@@ -8,6 +8,8 @@ import { type Closing, closeItemIn } from "../attention_notification/closed_item
 import type { BoardSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import type { GateDecision } from "../steer_gate/steer_gate.ts";
 
+export type HeldSteer = BoardSteer;
+
 const HeldSteers = defineDocFamily<BoardSteer, BoardSteer>({
 	kind: "priority.held_board_steer",
 	version: 1,
@@ -28,11 +30,13 @@ const HeldWakes = defineDoc<{ open: Record<string, { childId: string; reached: b
 
 /** Keep the steer, then open its attention item and send it to the engineer. One action hash opens one item. */
 export async function askEngineer(deps: Omit<NotifyDeps, "steer"> & { now(): number }, decision: GateDecision, steer: BoardSteer): Promise<void> {
+	const orchestratorId = steer.orchestratorId ?? deps.orchestratorId;
+	const storedSteer = orchestratorId === undefined ? steer : { ...steer, orchestratorId };
 	await deps.harness.commit(async (tx) => {
-		await tx.doc(HeldSteers, decision.actionHash, steer);
+		await tx.doc(HeldSteers, decision.actionHash, storedSteer);
 		(await tx.doc(HeldWakes)).open[decision.actionHash] ??= { childId: steer.childId, reached: false };
 	}, BACKGROUND_CONTEXT);
-	await attentionOnBlocked({ ...deps, steer: { text: steer.text, now: deps.now } })(decision, steer.childId);
+	await attentionOnBlocked({ ...deps, ...(orchestratorId === undefined ? {} : { orchestratorId }), steer: { text: steer.text, now: deps.now } })(decision, steer.childId);
 }
 
 /** The held board steer of an attention item, or undefined for an item of another kind. */

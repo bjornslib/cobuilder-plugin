@@ -3,6 +3,7 @@ import type { createBoard } from "@howaboua/pi-durable-board";
 import { keepRaiser, keepReply, raiserIn } from "../team_lead_board/blocker_threads.ts";
 import { leadOfSeat, leadsAt } from "../team_lead_board/seat.ts";
 import { givenArgs } from "../team_lead_board/team_lead_board.ts";
+import { leadOrchestratorIn } from "../team_lead_registry/team_lead_records.ts";
 import { keepLeadSteers } from "./lead_steers/lead_steers.ts";
 
 type BoardTool = ReturnType<typeof createBoard>["tool"];
@@ -11,7 +12,7 @@ type BoardTool = ReturnType<typeof createBoard>["tool"];
 export const ORCHESTRATOR_ADDRESS = "/root";
 
 /** One post that names the orchestrator. `group` is the message id of the first post of a frozen group. */
-export type WakeEntry = { id: string; thread: string; author: string; notify: string[]; text: string; at: number; group?: string };
+export type WakeEntry = { id: string; thread: string; author: string; notify: string[]; text: string; at: number; group?: string; orchestratorId?: string };
 
 /** The posts whose orchestrator wake is not yet sent. */
 export const WakeOutbox = defineDoc<{ entries: Record<string, WakeEntry> }>({
@@ -58,6 +59,8 @@ export type OutboxDeps = {
 	posted(entry: WakeEntry): void;
 	/** Runs after the commit of a post that keeps a steer of a team lead. */
 	namedLeads(): void;
+	/** Return the owning orchestrator id of `childId` when known. */
+	leadOwner?(childId: string): string | undefined;
 };
 
 /** The team leads that a post steers: the named ones, and for an answer in a blocker thread its raiser, unless the raiser sends it. */
@@ -70,9 +73,9 @@ async function steeredLeads(tx: Transaction, answer: boolean, threadId: string, 
 type Post = { message_id: string; thread_id: string; author: string };
 type Kept = { entry?: WakeEntry; leads?: boolean };
 
-function wakeEntry(post: Post, args: Args, author: string, notify: string[], d: OutboxDeps): WakeEntry {
+function wakeEntry(post: Post, args: Args, author: string, notify: string[], d: OutboxDeps, orchestratorId?: string): WakeEntry {
 	const text = d.redact((args.action === "set_status" ? args.comment : args.text) ?? "");
-	return { id: post.message_id, thread: post.thread_id, author, notify, text, at: d.now() };
+	return { id: post.message_id, thread: post.thread_id, author, notify, text, at: d.now(), ...(orchestratorId === undefined ? {} : { orchestratorId }) };
 }
 
 /** Keep the wakes of one post, in the commit of the post. */
@@ -87,9 +90,17 @@ async function keepWakes(tx: Transaction, post: Post, args: Args, api: ToolExecu
 	if (answers(args)) await keepReply(tx, sender, post.thread_id);
 	if (sender !== undefined) await keepRaiser(tx, sender, api.callId, post.thread_id, d.now());
 	const leads = childIds.length > 0;
-	if (leads) await keepLeadSteers(tx, childIds, post.thread_id, post.message_id);
+	if (leads) {
+		const owners: Record<string, string> = {};
+		for (const childId of childIds) {
+			const owner = d.leadOwner?.(childId) ?? (await leadOrchestratorIn(tx, childId));
+			if (owner !== undefined) owners[childId] = owner;
+		}
+		await keepLeadSteers(tx, childIds, post.thread_id, post.message_id, owners);
+	}
 	if (!notify.includes(ORCHESTRATOR_ADDRESS)) return { leads };
-	const entry = wakeEntry(post, args, sender ?? post.author, notify, d);
+	const orchestratorId = sender === undefined ? String(api.conversationId) : (d.leadOwner?.(sender) ?? (await leadOrchestratorIn(tx, sender)));
+	const entry = wakeEntry(post, args, sender ?? post.author, notify, d, orchestratorId);
 	(await tx.doc(WakeOutbox)).entries[entry.id] = { ...entry, notify: [...notify] };
 	return { entry, leads };
 }

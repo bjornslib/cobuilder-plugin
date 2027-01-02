@@ -3,8 +3,16 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Message } from "@earendil-works/pi-ai";
-import type { ConversationId, Harness } from "@earendil-works/pi-durable";
+import { createModels } from "@earendil-works/pi-ai/models";
+import { type ConversationId, createRegistry, Harness } from "@earendil-works/pi-durable";
+import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { findAttention, openAttentionItems } from "../attention_notification/attention_item.ts";
+import { pressItem } from "../engineer_channels/engineer_press.ts";
+import { REFUSED_DETAILS } from "../team_lead_oversight/refused_call_guard.ts";
+import { teamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
+import { findHeldStart, holdStart } from "./held_start.ts";
+import { startTeamLeadTool, type StartTurn, TEAM_LEAD_START_KIND } from "./start_team_lead_tool.ts";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
 import { authorizationRecordsOf } from "../test_support/authorization_records.ts";
 import { GOAL_INTRO, type GoalCall, goalModel } from "../test_support/goal_model.ts";
@@ -208,5 +216,204 @@ describe("the stop rules that the tuning probe reads", () => {
 	it("do not name start_team_lead", () => {
 		const rules = join(import.meta.dirname, "..", "orchestrator_judgement", "orchestrator_instructions.md");
 		expect(readFileSync(rules, "utf8")).not.toContain("start_team_lead");
+	});
+});
+
+// Slice 1 of chief-orchestrator/C1: start key and held-start key include the calling conversation.
+describe("two conversations starting or holding the same team lead name and task", () => {
+	it("two conversations calling start_team_lead with the exact same name and task get two distinct starts", async () => {
+		const storage = await openNodeSqliteStorage(storeFile);
+		const harness = await Harness.open(storage, { models: createModels(), registry: createRegistry() }, context);
+		open.push(harness);
+
+		const startedCalls: { task: string; turn: StartTurn; name?: string }[] = [];
+		const byId = new Map<string, { childId: string; name: string; address: string }>();
+		let count = 0;
+
+		const makeTool = () =>
+			startTeamLeadTool({
+				start: async (task, turn, asked) => {
+					const childId = `team-lead-${++count}`;
+					const entry = { childId, name: asked?.name ?? "lead", address: `addr-${count}` };
+					byId.set(childId, entry);
+					startedCalls.push({ task, turn, name: asked?.name });
+					return entry;
+				},
+				lead: async (childId) => {
+					const entry = byId.get(childId);
+					if (entry === undefined) throw new Error(`Unknown child ${childId}`);
+					return entry;
+				},
+				harness: () => harness,
+				now: () => NOW,
+			});
+
+		const tool = makeTool();
+		const convA = 1 as ConversationId;
+		const convB = 2 as ConversationId;
+		const args = { name: "fixer", task: GOAL };
+
+		const resA = await tool.execute(args, { conversationId: convA } as never, context);
+		const resB = await tool.execute(args, { conversationId: convB } as never, context);
+
+		expect(startedCalls).toHaveLength(2);
+		expect(startedCalls[0]!.turn.conversationId).toBe(convA);
+		expect(startedCalls[1]!.turn.conversationId).toBe(convB);
+		expect(startedCalls[0]!.turn.key).not.toBe(startedCalls[1]!.turn.key);
+
+		const textA = resA.output.map((b) => (b.type === "text" ? b.text : "")).join("");
+		const textB = resB.output.map((b) => (b.type === "text" ? b.text : "")).join("");
+		expect(textA).toContain("team-lead-1");
+		expect(textB).toContain("team-lead-2");
+
+		const startDocs = await storage.scanDocuments({ scope: { kind: "session" }, at: "current", kind: TEAM_LEAD_START_KIND }, 100, undefined, context);
+		expect(startDocs.items).toHaveLength(2);
+
+		// A repeat inside the same conversation still deduplicates, including across a fresh tool instance.
+		const resARepeat = await makeTool().execute(args, { conversationId: convA } as never, context);
+		const textARepeat = resARepeat.output.map((b) => (b.type === "text" ? b.text : "")).join("");
+		expect(textARepeat).toContain("team-lead-1");
+		expect(startedCalls).toHaveLength(2);
+	});
+
+	it("two conversations holding a start with the exact same name, task, secrets, and repo get two distinct held starts and grant items", async () => {
+		const storage = await openNodeSqliteStorage(storeFile);
+		const harness = await Harness.open(storage, { models: createModels(), registry: createRegistry() }, context);
+		open.push(harness);
+
+		const baseStart = {
+			task: `${GOAL} secret:API_TOKEN`,
+			name: "fixer",
+			secrets: ["API_TOKEN"],
+			repo: { owner: "acme", name: "site" },
+		};
+
+		const first = await holdStart(harness, {
+			start: { ...baseStart, callKey: "call-conv-1", orchestratorId: "1" } as never,
+			named: new Set(),
+			from: undefined,
+			now: () => NOW,
+		});
+		const second = await holdStart(harness, {
+			start: { ...baseStart, callKey: "call-conv-2", orchestratorId: "2" } as never,
+			named: new Set(),
+			from: undefined,
+			now: () => NOW,
+		});
+
+		expect(first.opened).not.toBeNull();
+		expect(second.opened).not.toBeNull();
+		expect(first.held.actionHash).not.toBe(second.held.actionHash);
+		expect(await openAttentionItems(harness, storage)).toHaveLength(2);
+
+		// A repeat for the same conversation still deduplicates onto its own held start.
+		const repeatFirst = await holdStart(harness, {
+			start: { ...baseStart, callKey: "call-conv-1", orchestratorId: "1" } as never,
+			named: new Set(),
+			from: undefined,
+			now: () => NOW,
+		});
+		expect(repeatFirst.opened).toBeNull();
+		expect(repeatFirst.held.actionHash).toBe(first.held.actionHash);
+	});
+
+	it("pressing Allow on one conversation's held grant item starts only that conversation's team lead with its orchestratorId on TeamLeadRecord, leaving the other item open", async () => {
+		const startOversightHost = await loadStartOversightHost();
+		const model = goalModel({ onGoal: () => [] });
+		const files: Record<string, string> = { [TEAM_LEAD_FILE]: sessionTextAt() };
+		const { port } = fakeProcessPort(files, QUESTION_STOP);
+		const fake = fakeRoute();
+		let startedCount = 0;
+		const realStart = fake.route.start;
+		fake.route.start = async (task, options) => {
+			const started = await realStart(task, options);
+			return { ...started, childId: `team-lead-${++startedCount}` };
+		};
+		const notifications = await fakeNotifier(storeFile);
+		const host = await startOversightHost({
+			storeFile,
+			model: SCRIPTED_MODEL,
+			models: model.models,
+			route: fake.route,
+			ports: port,
+			notifier: notifications.notifier,
+			now: () => NOW,
+		});
+		open.push(host.harness);
+
+		const baseStart = {
+			task: `${GOAL} secret:API_TOKEN`,
+			name: "fixer",
+			secrets: ["API_TOKEN"],
+			repo: { owner: "acme", name: "site" },
+		};
+		const first = await holdStart(host.harness, {
+			start: { ...baseStart, callKey: "call-conv-1", orchestratorId: "1" },
+			named: new Set(),
+			from: undefined,
+			now: () => NOW,
+		});
+		const second = await holdStart(host.harness, {
+			start: { ...baseStart, callKey: "call-conv-2", orchestratorId: "2" },
+			named: new Set(),
+			from: undefined,
+			now: () => NOW,
+		});
+		expect(first.opened).not.toBeNull();
+		expect(second.opened).not.toBeNull();
+
+		const outcome = await pressItem(host as never, second.held.actionHash, "allow");
+		expect(outcome).toBe("sent");
+		expect(fake.started).toHaveLength(1);
+
+		const leads = (host as unknown as { teamLeads(): { childId: string; orchestratorId?: string }[] }).teamLeads();
+		expect(leads).toHaveLength(1);
+		const startedLead = leads[0]!;
+		const record = await teamLeadRecord(host.harness, startedLead.childId);
+		expect(record?.orchestratorId).toBe("2");
+		expect(startedLead.orchestratorId).toBe("2");
+
+		const secondHeld = await findHeldStart(host.harness, second.held.actionHash);
+		const firstHeld = await findHeldStart(host.harness, first.held.actionHash);
+		expect(secondHeld?.state).toBe("started");
+		expect(secondHeld?.childId).toBe(startedLead.childId);
+		expect(firstHeld?.state).toBe("held");
+		expect(firstHeld?.childId).toBeUndefined();
+
+		expect(await findAttention(host.harness, second.held.actionHash)).toBeUndefined();
+		const remainingItem = await findAttention(host.harness, first.held.actionHash);
+		expect(remainingItem?.orchestratorId).toBe("1");
+		expect(await openAttentionItems(host.harness, host.storage)).toHaveLength(1);
+	});
+
+	it("refuses start_team_lead when an explicit orchestratorId argument is passed so callers cannot override the owning conversation", async () => {
+		const storage = await openNodeSqliteStorage(storeFile);
+		const harness = await Harness.open(storage, { models: createModels(), registry: createRegistry() }, context);
+		open.push(harness);
+
+		const startedCalls: string[] = [];
+		const tool = startTeamLeadTool({
+			start: async (task) => {
+				startedCalls.push(task);
+				return { childId: "team-lead-1", name: "fixer", address: "addr-1" };
+			},
+			lead: async () => ({ childId: "team-lead-1", name: "fixer", address: "addr-1" }),
+			harness: () => harness,
+			now: () => NOW,
+		});
+
+		const res = await tool.execute(
+			{ name: "fixer", task: GOAL, orchestratorId: "attacker" } as never,
+			{ conversationId: 2 as ConversationId } as never,
+			context,
+		);
+		const text = res.output.map((b) => (b.type === "text" ? b.text : "")).join("");
+		expect(res.details).toEqual(REFUSED_DETAILS);
+		expect(text).toContain("started: none");
+		expect(text).toContain("Unknown field: orchestratorId");
+		expect(startedCalls).toEqual([]);
+
+		const startDocs = await storage.scanDocuments({ scope: { kind: "session" }, at: "current", kind: TEAM_LEAD_START_KIND }, 100, undefined, context);
+		expect(startDocs.items).toHaveLength(0);
 	});
 });

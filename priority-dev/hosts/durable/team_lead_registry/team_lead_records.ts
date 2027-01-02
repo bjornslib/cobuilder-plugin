@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { defineDoc, type Harness } from "@earendil-works/pi-durable";
+import { defineDoc, type Harness, type Transaction } from "@earendil-works/pi-durable";
 import type { CheckResult } from "../done_check/done_check.ts";
 import type { TeamLeadRecord, TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 
@@ -21,6 +21,11 @@ export async function saveTeamLeadRecord(harness: Harness, record: TeamLeadRecor
 /** Return the stored record for `childId`, or undefined when unknown. */
 export async function teamLeadRecord(harness: Harness, childId: string): Promise<Readonly<TeamLeadRecord> | undefined> {
 	return (await harness.snapshot(TeamLeadRecords, BACKGROUND_CONTEXT))?.leads[childId];
+}
+
+/** Return the stored `orchestratorId` for `childId` inside an active transaction, or undefined. */
+export async function leadOrchestratorIn(tx: Transaction, childId: string): Promise<string | undefined> {
+	return (await tx.doc(TeamLeadRecords)).leads[childId]?.orchestratorId;
 }
 
 /** Return all stored team lead records, ordered by `startedAt`. */

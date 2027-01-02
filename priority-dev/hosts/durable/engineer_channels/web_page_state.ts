@@ -5,6 +5,7 @@ import type { CheckReport } from "../done_check/done_check.ts";
 import { costTargetOf, goalSpend } from "../cost_target/goal_spend.ts";
 import { isGoalStopped } from "../cost_target/stop_at_target.ts";
 import type { AttentionItem } from "../attention_notification/attention_item.ts";
+import { orchestratorNames, ownerName } from "../orchestrator_registry/orchestrator_records.ts";
 import type { AnswerSwitch, PolicySource } from "../policy_source/policy_source.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import type { OversightHost, StartedTeamLead } from "../team_lead_oversight/oversight_host.ts";
@@ -28,10 +29,10 @@ export type StateMessage = { kind: string; sender: string; time: number; text: s
  * `check` is the state of the done check of a job with a `Check:` line.
  * `line` is the first line of its newest text. `contextPercent` and `cost` are the figures of its newest stop, and null when unknown.
  */
-export type StateTeamLead = { id: string; task: string; status: string; since: number | null; line?: string; contextPercent: number | null; cost: number | null; lastActivity: number | null; openItems: number; lastStopAt: number | null; turnRunning: boolean; reading?: ReadState; check?: CheckReport };
+export type StateTeamLead = { id: string; owner: string; task: string; status: string; since: number | null; line?: string; contextPercent: number | null; cost: number | null; lastActivity: number | null; openItems: number; lastStopAt: number | null; turnRunning: boolean; reading?: ReadState; check?: CheckReport };
 
-/** An open attention item, with the text, the reason, the number, and the time always set. A held board post has no `childId`, and neither has a grant item or a question for no team lead. */
-export type StateAttention = Required<Omit<AttentionItem, "childId" | "kind" | "label" | "grant" | "from" | "inReply">> & Pick<AttentionItem, "childId" | "kind" | "label" | "grant" | "from" | "inReply">;
+/** An open attention item, with the owner, the text, the reason, the number, and the time always set. A held board post has no `childId`, and neither has a grant item or a question for no team lead. */
+export type StateAttention = Required<Omit<AttentionItem, "childId" | "kind" | "label" | "grant" | "from" | "inReply" | "orchestratorId">> & Pick<AttentionItem, "childId" | "kind" | "label" | "grant" | "from" | "inReply" | "orchestratorId"> & { owner: string };
 
 /** The JSON of `GET /api/state`. `answerSwitch` is the state of the rule orchestrator-reply in the policy file, when the host has one. */
 export type WebPageState = { messages: StateMessage[]; teamLeads: StateTeamLead[]; attention: StateAttention[]; budget: number | null; spend: number; uncounted: string[]; unknownPriceModels: string[]; stoppedAtCostTarget: boolean; answerSwitch?: AnswerSwitch; settings?: StateSettings };
@@ -94,12 +95,13 @@ async function conversationMessages(host: OversightHost): Promise<StateMessage[]
 const LINE_LIMIT = 160;
 
 /** Redacted before the cut, so the cut cannot leave a part of a secret. */
-function teamLeadOf(lead: StartedTeamLead, openItems: number, redact: (text: string) => string): StateTeamLead {
+function teamLeadOf(lead: StartedTeamLead, owner: string, openItems: number, redact: (text: string) => string): StateTeamLead {
 	const unread = lead.reading?.state === "not read" ? lead.reading : undefined;
 	const { status, since } = teamLeadStatus({ activity: lead.activity, stopAt: lead.lastStopAt, stopFailed: unread !== undefined, providerFailed: unread?.provider !== undefined, done: lead.newest?.reading.result?.status === "done" });
 	const line = redact(lead.activity?.text ?? lead.newest?.lastResponse ?? "").split("\n", 1)[0]!.slice(0, LINE_LIMIT);
 	return {
 		id: lead.childId,
+		owner,
 		task: lead.task,
 		status,
 		since,
@@ -117,8 +119,9 @@ function teamLeadOf(lead: StartedTeamLead, openItems: number, redact: (text: str
 
 /** What the page shows: the orchestrator conversation, the team leads that the host started, the open attention items of the store, the goal budget and spend, the answer switch, and the settings. Each text goes through `host.redact`. */
 export async function webPageState(host: OversightHost, storeFile: string, policy?: PolicySource, settings?: PageSettings): Promise<WebPageState> {
+	const names = await orchestratorNames(host.harness, host.orchestratorId);
 	const attention = (waitingWorkReport(storeFile).attention as AttentionItem[]).map(
-		(item): StateAttention => ({ ...item, text: item.text ?? "", reason: item.reason ?? "", number: item.number ?? 0, time: item.time ?? 0 }),
+		(item): StateAttention => ({ ...item, owner: ownerName(item, host.orchestratorId, names), text: item.text ?? "", reason: item.reason ?? "", number: item.number ?? 0, time: item.time ?? 0 }),
 	);
 	const goal = { orchestratorId: "root" };
 	const [budget, goalTotals, explicitlyStopped] = await Promise.all([costTargetOf(host.harness, goal), goalSpend(host, storeFile, goal), isGoalStopped(host.harness, goal)]);
@@ -128,7 +131,7 @@ export async function webPageState(host: OversightHost, storeFile: string, polic
 		attention.some((item) => item.kind === "cost-target" && item.childId === undefined);
 	const state: WebPageState = {
 		messages: await conversationMessages(host),
-		teamLeads: host.teamLeads().map((lead) => teamLeadOf(lead, attention.filter((item) => item.childId === lead.childId).length, host.redact)),
+		teamLeads: host.teamLeads().map((lead) => teamLeadOf(lead, ownerName(lead, host.orchestratorId, names), attention.filter((item) => item.childId === lead.childId).length, host.redact)),
 		attention,
 		budget,
 		spend: goalTotals.usd,

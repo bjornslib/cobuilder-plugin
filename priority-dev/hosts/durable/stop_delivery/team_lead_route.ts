@@ -15,10 +15,10 @@ export type TranscriptRef = { route: Route; machine?: string; sessionFile?: stri
  * `check` is the command of the engineer's `Check:` line, `baseCommit` the commit of the base clone that the check reads, and `checkResult` the
  * newest check of the job. `silentReported`: its newest stop gave its silent stop item already.
  */
-export type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable?: string[]; startedAt: number; stoppedAt?: number; name?: string; role?: string; models?: string[]; workspace?: WorkspaceMode; sharedWith?: string; access?: AccessMode; workFolder?: string; model?: string; subAgentModel?: string; grantRule?: 1; noRestart?: string; goal?: string; goalId?: string; check?: string; baseCommit?: string; checkResult?: CheckResult; silentReported?: boolean };
+export type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable?: string[]; startedAt: number; stoppedAt?: number; orchestratorId?: string; name?: string; role?: string; models?: string[]; workspace?: WorkspaceMode; sharedWith?: string; access?: AccessMode; workFolder?: string; model?: string; subAgentModel?: string; grantRule?: 1; noRestart?: string; goal?: string; goalId?: string; check?: string; baseCommit?: string; checkResult?: CheckResult; silentReported?: boolean };
 
 /** What a route names of a team lead that it started: with the `secrets` and the chosen `model` and `subAgentModel`, when it knows them, for the record. */
-export type StartedProcess = { childId: string; sessionFile: string; secrets?: string[]; model?: string; subAgentModel?: string; baseCommit?: string; workFolder?: string };
+export type StartedProcess = { childId: string; sessionFile: string; orchestratorId?: string; secrets?: string[]; model?: string; subAgentModel?: string; baseCommit?: string; workFolder?: string };
 
 /** `restart` of a team lead that never starts again. Its message is the `noRestart` text of the record. */
 export class NoRestartError extends Error {}

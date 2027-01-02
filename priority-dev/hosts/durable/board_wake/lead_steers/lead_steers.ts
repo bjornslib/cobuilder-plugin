@@ -20,9 +20,9 @@ const LeadSteers = defineDoc<{ pending: Record<string, KeptSteer> }>({
 });
 
 /** Keep the steer of each named lead, in the commit of the post. */
-export async function keepLeadSteers(tx: Transaction, childIds: string[], threadId: string, messageId: string): Promise<void> {
+export async function keepLeadSteers(tx: Transaction, childIds: string[], threadId: string, messageId: string, owners: Record<string, string> = {}): Promise<void> {
 	const box = await tx.doc(LeadSteers);
-	for (const childId of childIds) box.pending[`${childId} ${threadId} ${messageId}`] = boardSteerOf(childId, threadId, messageId);
+	for (const childId of childIds) box.pending[`${childId} ${threadId} ${messageId}`] = boardSteerOf(childId, threadId, messageId, owners[childId]);
 }
 
 export type LeadSteerDeps = {
@@ -42,6 +42,8 @@ export type LeadSteerDeps = {
 	allowLead?(childId: string): Promise<boolean>;
 	/** Return false when the root goal reached its budget and no dropped-steer notice may wake the orchestrator. */
 	allowRoot?(): Promise<boolean>;
+	/** Return the owning orchestrator id of `childId` when known. */
+	leadOwner?(childId: string): string | undefined;
 };
 
 /** The Reading that may hold a steer of a lead. One that is not there yet holds nothing. */
@@ -135,7 +137,8 @@ async function take(tx: Transaction, d: LeadSteerDeps, childId: string, leadAllo
 	const denied: string[] = [];
 	for (const [key, stored] of pending) {
 		if (stored.childId !== childId) continue;
-		const steer = { ...stored };
+		const owner = stored.orchestratorId ?? d.leadOwner?.(childId);
+		const steer = owner === undefined ? { ...stored } : { ...stored, orchestratorId: owner };
 		const decision = isFixedLine(steer) ? boardSteerGate(steer, d.state(), holdingReading(waiting[childId]), d.policy()) : undefined;
 		if (decision?.verdict === "ASK") return { ask: { key, steer, decision } };
 		if (decision?.verdict !== "ALLOW") denied.push(key);

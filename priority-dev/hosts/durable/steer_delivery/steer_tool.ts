@@ -50,9 +50,9 @@ function resultText(outcome: SteerOutcome, decision: GateDecision | undefined, n
 }
 
 /** Open the question item of a steer that is an escalation. */
-async function askInstead(d: SteerToolDeps, childId: string, text: string, source: string, from: string | undefined) {
+async function askInstead(d: SteerToolDeps, childId: string, text: string, source: string, from: string | undefined, orchestratorId: string) {
 	const known = d.memory.names.has(childId) ? { childId } : {};
-	const ask = { kind: "question" as const, ...known, source, text, reason: ASK_REASON, ...(from === undefined ? {} : { from }) };
+	const ask = { kind: "question" as const, ...known, orchestratorId, source, text, reason: ASK_REASON, ...(from === undefined ? {} : { from }) };
 	await openAsk(ask, { harness: d.harness(), state: d.memory.state, now: d.now, notifier: d.notifier });
 	return { output: [{ type: "text" as const, text: ASKED_RESULT }], details: REFUSED_DETAILS };
 }
@@ -70,7 +70,8 @@ export function steerTool(d: SteerToolDeps) {
 				return { output: [{ type: "text" as const, text: "Steer outcome: blocked. The goal reached its cost target, so nothing was sent." }], details: REFUSED_DETAILS, control: { terminate: true } };
 			}
 			const steerId = String(api.taskId);
-			if (isEscalation(args.text)) return askInstead(d, childId, args.text, `steer:${steerId}`, await telegramInputOf(d.harness(), api.conversationId, context));
+			const orchestratorId = String(api.conversationId);
+			if (isEscalation(args.text)) return askInstead(d, childId, args.text, `steer:${steerId}`, await telegramInputOf(d.harness(), api.conversationId, context), orchestratorId);
 			const harness = d.harness();
 			let decision: GateDecision | undefined;
 			let behind = false;
@@ -97,7 +98,7 @@ export function steerTool(d: SteerToolDeps) {
 					d.observe({ kind: "steer_decided", childId, decision: decided });
 				},
 				// An unknown name has no session, so an item of it could never clear at Allow.
-				...(d.memory.names.has(childId) ? { onBlocked: attentionOnBlocked({ harness, state: d.memory.state, notifier: d.notifier, steer: { text: args.text, now: d.now, steerId } }) } : {}),
+				...(d.memory.names.has(childId) ? { onBlocked: attentionOnBlocked({ harness, state: d.memory.state, notifier: d.notifier, steer: { text: args.text, now: d.now, steerId }, orchestratorId }) } : {}),
 			});
 			if (decision !== undefined && outcome === "sent") d.observe({ kind: "steer_sent", childId, actionHash: decision.actionHash });
 			const late = behind ? " Its lead thread is behind: the post into it has not ended yet." : "";

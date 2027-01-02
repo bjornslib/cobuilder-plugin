@@ -24,6 +24,7 @@ export type ProcessExitDeps = Omit<AskDeps, "harness"> & {
 	done(childId: string): boolean;
 	running(childId: string): boolean;
 	name(childId: string): string;
+	owner?(childId: string): string | undefined;
 	setTimer?: ExitTimer;
 };
 
@@ -44,8 +45,16 @@ export function processExits(d: ProcessExitDeps) {
 	const open = async (childId: string) => {
 		waits.delete(childId);
 		if (suppressed.has(childId) || d.done(childId) || d.running(childId)) return;
+		const orchestratorId = d.owner?.(childId);
 		await openAsk(
-			{ kind: "process-exit", childId, source: `exit:${childId}:${randomUUID()}`, text: `The process of team lead ${d.name(childId)} ended.`, reason: "Its newest stop does not say that the work is done." },
+			{
+				kind: "process-exit",
+				childId,
+				...(orchestratorId === undefined ? {} : { orchestratorId }),
+				source: `exit:${childId}:${randomUUID()}`,
+				text: `The process of team lead ${d.name(childId)} ended.`,
+				reason: "Its newest stop does not say that the work is done.",
+			},
 			{ harness: d.store().harness, state: d.state, now: d.now, notifier: d.notifier },
 		);
 	};

@@ -10,7 +10,7 @@ import { type LaunchRole, parseLaunchInput } from "./launch_spec.ts";
 export const TEAM_LEAD_START_KIND = "priority.team_lead_start";
 
 /** One start of a team lead by the orchestrator: the id of the team lead, its task, and the start time (ms since the epoch). */
-export type TeamLeadStart = { childId: string; task: string; startedAt: number };
+export type TeamLeadStart = { childId: string; task: string; startedAt: number; orchestratorId?: string };
 
 const TeamLeadStarts = defineDocFamily<TeamLeadStart, TeamLeadStart>({
 	kind: TEAM_LEAD_START_KIND,
@@ -63,8 +63,8 @@ const START_PARAMETERS = obj(
 	{ open: true },
 );
 
-function callKeyFor(launch: LaunchRole, rawName?: string, rawRole?: string): string {
-	const parts: unknown[] = [launch.task, rawName ?? rawRole ?? "", launch.repo ?? ""];
+function callKeyFor(conversationId: ConversationId, launch: LaunchRole, rawName?: string, rawRole?: string): string {
+	const parts: unknown[] = [String(conversationId), launch.task, rawName ?? rawRole ?? "", launch.repo ?? ""];
 	if (launch.models !== undefined) parts.push({ models: launch.models });
 	if (launch.workspace !== undefined && launch.workspace !== "own") parts.push({ workspace: launch.workspace });
 	if (launch.sharedWith !== undefined) parts.push({ sharedWith: launch.sharedWith });
@@ -84,7 +84,7 @@ export function startTeamLeadTool(d: StartTeamLeadDeps) {
 		if (stored !== undefined) return d.lead(stored.childId);
 		const { task, ...rest } = launch;
 		const lead = await d.start(task, turn, { ...rest, ...(askedName === undefined ? {} : { name: askedName }) });
-		const record: TeamLeadStart = { childId: lead.childId, task, startedAt: d.now() };
+		const record: TeamLeadStart = { childId: lead.childId, task, startedAt: d.now(), orchestratorId: String(turn.conversationId) };
 		await d.harness().commit((tx) => recordStart(tx, turn.key, record), BACKGROUND_CONTEXT);
 		return lead;
 	};
@@ -93,7 +93,7 @@ export function startTeamLeadTool(d: StartTeamLeadDeps) {
 		const rawObj = raw as { name?: string; role?: string };
 		const rawName = typeof rawObj.name === "string" && rawObj.name !== "" ? rawObj.name : undefined;
 		const rawRole = typeof rawObj.role === "string" && rawObj.role !== "" ? rawObj.role : undefined;
-		const key = callKeyFor(launch, rawName, rawRole);
+		const key = callKeyFor(turn.conversationId, launch, rawName, rawRole);
 		const known = starts.get(key);
 		if (known !== undefined) return known;
 		const started = start(launch, rawName ?? rawRole, { ...turn, key });

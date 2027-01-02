@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { defineDoc, defineTool, type Harness, type ToolExecutionApi } from "@earendil-works/pi-durable";
+import { defineDoc, defineTool, type Harness, ROOT_CONVERSATION_ID, type ToolExecutionApi } from "@earendil-works/pi-durable";
 import { arr, obj, opt, str } from "@earendil-works/pi-schema";
 import type { createBoard } from "@howaboua/pi-durable-board";
 import { type AttentionItem, findAttention } from "../attention_notification/attention_item.ts";
@@ -50,16 +50,23 @@ function checkedArgs(args: { action: string }, redact: (text: string) => string)
  * Store the held post first, then open its attention item, so an open item always has its post. Answers the state of the post:
  * other than `held`, this task held it before and the engineer decided it since, so no item opens.
  */
-async function hold(d: BoardPostDeps, decision: GateDecision, args: BoardPostArgs, taskId: ToolExecutionApi["taskId"]): Promise<HeldPost["state"]> {
+async function hold(d: BoardPostDeps, decision: GateDecision, args: BoardPostArgs, api: ToolExecutionApi): Promise<HeldPost["state"]> {
 	const harness = d.harness();
-	const held = await holdPost(harness, decision.actionHash, args, async (tx) => {
-		const committed = await tx.doc(Committed, taskId);
-		const before = committed.held === true;
-		committed.held = true;
-		return before;
-	});
+	const orchestratorId = String(api.conversationId);
+	const held = await holdPost(
+		harness,
+		decision.actionHash,
+		args,
+		async (tx) => {
+			const committed = await tx.doc(Committed, api.taskId);
+			const before = committed.held === true;
+			committed.held = true;
+			return before;
+		},
+		api.conversationId === ROOT_CONVERSATION_ID ? undefined : orchestratorId,
+	);
 	if (held !== "held") return held;
-	const onBlocked = attentionOnBlocked({ harness, state: d.state, notifier: d.notifier, steer: { text: postSummary(args), now: d.now } });
+	const onBlocked = attentionOnBlocked({ harness, state: d.state, notifier: d.notifier, steer: { text: postSummary(args), now: d.now }, orchestratorId });
 	await onBlocked(decision);
 	return held;
 }
@@ -160,7 +167,7 @@ export function boardPostTool(d: BoardPostDeps) {
 				}
 			}
 			if (decision.verdict === "DENY") return refused(`Board post outcome: denied by the rule ${decision.ruleId}. Nothing was posted.`);
-			const held = await hold(d, decision, args, api.taskId);
+			const held = await hold(d, decision, args, api);
 			if (held !== "held") return decided(held === "posted" ? ON_BOARD : CLOSED);
 			return refused(`Board post outcome: held by the rule ${decision.ruleId}. Nothing was posted, and an attention item is open for the engineer. Do not try again.`);
 		},

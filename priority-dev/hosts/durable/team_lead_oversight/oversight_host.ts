@@ -48,6 +48,7 @@ import { figuresAtStop } from "../stop_delivery/stop_figures.ts";
 import type { LeadActivity, LeadStats, StartedProcess, TeamLeadRecord, TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import { catchUpTeamLeads } from "../team_lead_registry/missed_work.ts";
 import { checkLeadName, freeLeadName } from "../team_lead_registry/lead_names.ts";
+import { ownerOf } from "../orchestrator_registry/orchestrator_records.ts";
 import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.ts";
 import { providerRecovery, type RecoveryTimer } from "../provider_recovery/provider_recovery.ts";
 import { adoptTeamLeads, allTeamLeadRecords, grantResetText, leadModel, leadModels, noRestartOf, saveLeadModel, saveTeamLeadRecord, teamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
@@ -140,7 +141,7 @@ export type OversightHostOptions = {
 };
 
 /** A team lead that the host started: its task, its start time, the time of its newest stop, its newest Reading, how the reading of that stop stands, and whether a turn of it runs now. Times are ms since the epoch. */
-export type StartedTeamLead = { childId: string; task: string; startedAt: number; lastStopAt?: number; newest?: ChildReading; reading?: ReadState; turnRunning?: true; activity?: LeadActivity; figures?: LeadStats; check?: CheckReport };
+export type StartedTeamLead = { childId: string; task: string; startedAt: number; orchestratorId?: string; lastStopAt?: number; newest?: ChildReading; reading?: ReadState; turnRunning?: true; activity?: LeadActivity; figures?: LeadStats; check?: CheckReport };
 
 export type OversightHost = {
 	harness: Harness;
@@ -153,7 +154,7 @@ export type OversightHost = {
 	 */
 	startTeamLead(task: string, inputNames?: string[]): Promise<{ childId: string; sessionFile: string }>;
 	/** Start a team lead with exactly these secret names besides those of the task: the start that the engineer allowed. */
-	startAllowed(task: string, secrets: string[], asked: { name?: string; note?: string; goal?: string | undefined; goalId?: string | undefined; check?: string | undefined; role?: string; models?: string[]; workspace?: WorkspaceMode; sharedWith?: string; access?: AccessMode; baseCommit?: string }): Promise<{ childId: string }>;
+	startAllowed(task: string, secrets: string[], asked: { name?: string; note?: string; goal?: string | undefined; goalId?: string | undefined; check?: string | undefined; role?: string; models?: string[]; workspace?: WorkspaceMode; sharedWith?: string; access?: AccessMode; baseCommit?: string; orchestratorId?: string }): Promise<{ childId: string }>;
 	/** The cards of team files: what the job of a file gets, and the one confirm of each card. */
 	teamCards: TeamCards;
 	/** Start the job that the engineer confirmed on a card. It checks the repo list and reads the secrets first. */
@@ -227,9 +228,9 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	};
 	const redact = (value: string) => options.secrets?.redactor.redact(value) ?? value;
 	let leadBoard: ReturnType<typeof teamLeadBoard> | undefined;
-	const remember = ({ childId, sessionFile, task, startedAt, goal, goalId, check, checkResult, workspace, access, name = freeLeadName(undefined, childId, memory.names.values()) }: TeamLeadRecord) => {
+	const remember = ({ childId, sessionFile, task, startedAt, orchestratorId, goal, goalId, check, checkResult, workspace, access, name = freeLeadName(undefined, childId, memory.names.values()) }: TeamLeadRecord) => {
 		memory.refs.set(childId, { route: "R2a", sessionFile });
-		memory.started.set(childId, { childId, task, startedAt });
+		memory.started.set(childId, { childId, task, startedAt, ...(orchestratorId === undefined ? {} : { orchestratorId }) });
 		memory.names.set(childId, name);
 		if (goal !== undefined) memory.goals.set(childId, goal);
 		if (goalId !== undefined) memory.goalIds.set(childId, goalId);
@@ -281,7 +282,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		if (folder === undefined || folder === "") throw new Error(`Team lead ${sharedWith} has no workFolder`);
 		return folder;
 	};
-	const startNamed = async (task: string, inputNames: string[] = [], { name: requested, note, goal, goalId, check, model: chosen, role, models, workspace, sharedWith, access, baseCommit: askedBaseCommit, read = fileConfig() }: { name?: string; note?: string; goal?: string | undefined; goalId?: string | undefined; check?: string | undefined; model?: string; role?: string; models?: string[]; workspace?: WorkspaceMode; sharedWith?: string; access?: AccessMode; baseCommit?: string; read?: ReturnType<typeof readConfig> } = {}) => {
+	const startNamed = async (task: string, inputNames: string[] = [], { name: requested, note, goal, goalId, check, model: chosen, role, models, workspace, sharedWith, access, baseCommit: askedBaseCommit, orchestratorId, read = fileConfig() }: { name?: string; note?: string; goal?: string | undefined; goalId?: string | undefined; check?: string | undefined; model?: string; role?: string; models?: string[]; workspace?: WorkspaceMode; sharedWith?: string; access?: AccessMode; baseCommit?: string; orchestratorId?: string; read?: ReturnType<typeof readConfig> } = {}) => {
 		const { teamLead: configured, subAgent } = read?.config.models ?? {};
 		const teamLead = chosen ?? models?.[0] ?? configured;
 		checkLeadName(requested);
@@ -299,6 +300,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			const resolvedWorkFolder = workFolder ?? route.workFolder?.(childId) ?? sharedWorkFolder;
 			const record: TeamLeadRecord = {
 				childId, task, sessionFile, secrets, grantRule: 1 as const, startedAt: now(), name: freeLeadName(requested, childId, memory.names.values()),
+				...(orchestratorId === undefined ? {} : { orchestratorId }),
 				...(resolvedModel === undefined ? {} : { model: resolvedModel }),
 				...(subAgentModel === undefined ? {} : { subAgentModel }),
 				...(goal === undefined ? {} : { goal }),
@@ -335,6 +337,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		if (options.secrets !== undefined) await checkVaultHolds(ports, options.secrets.vaultDir, plan.secrets);
 		const start = {
 			task: plan.task, name, secrets: plan.secrets, repo: plan.lacks.repo,
+			orchestratorId: String(turn.conversationId),
 			...(plan.note === undefined ? {} : { note: plan.note }), ...plan.job, ...(goalId === undefined ? {} : { goalId }), callKey: turn.key,
 			...(asked.role === undefined ? {} : { role: asked.role }),
 			...(asked.models === undefined ? {} : { models: asked.models }),
@@ -385,7 +388,15 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			await options.notifier.send(item);
 		},
 	};
-	const ask = (decision: GateDecision, steer: BoardSteer) => askEngineer({ harness: currentHarness(), state: memory.state, notifier, now }, decision, steer);
+	let rootId: ConversationId | undefined;
+	const leadOwner = (childId: string) => {
+		const lead = memory.started.get(childId);
+		return rootId === undefined ? lead?.orchestratorId : ownerOf(lead ?? {}, String(rootId));
+	};
+	const ask = (decision: GateDecision, steer: BoardSteer) => {
+		const orchestratorId = steer.orchestratorId ?? leadOwner(steer.childId);
+		return askEngineer({ harness: currentHarness(), state: memory.state, notifier, now, ...(orchestratorId === undefined ? {} : { orchestratorId }) }, decision, steer);
+	};
 	const running = (childId: string) => route.running?.(childId) !== false;
 	const leadName = (childId: string) => memory.names.get(childId);
 	const exits = processExits({
@@ -396,9 +407,10 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		done: (childId) => memory.newest.get(childId)?.reading.result?.status === "done",
 		running: (childId) => route.running?.(childId) === true,
 		name: (childId) => leadName(childId) ?? childId,
+		owner: leadOwner,
 		setTimer: options.exitTimer,
 	});
-	const silent = silentStopWatch({ store: () => ({ harness: currentHarness(), storage }), route, memory, state: memory.state, now, notifier, every: options.silentEvery });
+	const silent = silentStopWatch({ store: () => ({ harness: currentHarness(), storage }), route, memory, state: memory.state, now, notifier, owner: leadOwner, every: options.silentEvery });
 	const wake = boardWake({
 		...options.wake,
 		now,
@@ -406,6 +418,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		route: { steer: waiting.steer, turnRunning: (childId) => route.turnRunning?.(childId) === true },
 		running,
 		leadName,
+		leadOwner,
 		ask,
 		state: memory.state,
 		policy: () => options.policy?.current(),
@@ -448,7 +461,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 				if (plan.lacks.repo === null) await recordGoalRepos(goalId, grant, read);
 				return hold({ ...plan, job, lacks: plan.lacks }, grant, turn, asked, goalId);
 			}
-			const lead = await startNamed(plan.task, plan.secrets, { ...asked, note: plan.note, ...job, goalId, read });
+			const lead = await startNamed(plan.task, plan.secrets, { ...asked, note: plan.note, ...job, goalId, orchestratorId: String(turn.conversationId), read });
 			await recordGoalRepos(goalId, grant, read);
 			return { ...lead, ...(plan.access === undefined ? {} : { access: plan.access }) };
 		},
@@ -479,7 +492,6 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	if (options.secrets !== undefined) await learnWholeVault(ports, { vaultDir: options.secrets.vaultDir, envFile: options.secrets.launch?.envFile, redactor: options.secrets.redactor });
 	const registry = createRegistry();
 	registry.install(tools);
-	let rootId: ConversationId | undefined;
 	const boardExtension = readOnlyBoard(board, (id) => id === rootId);
 	registry.install(boardExtension);
 	registry.install(refusedCallGuard);
@@ -506,7 +518,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		remember(record);
 	};
 	await adoptTeamLeads(harness, route, take, (reset) => admitHostInput(currentHarness(), String(root.id), grantResetText(reset), `grant-reset:${reset.childId}`));
-	const escalations = await startEscalationWatch({ harness, conversation: root, state: memory.state, now, notifier });
+	const escalations = await startEscalationWatch({ harness, conversation: root, state: memory.state, now, notifier, leadOwner });
 	await keepEarlierCuts(harness, root.id, [...memory.names.keys()]);
 	// Before the catch-up: it starts readings of this run, and none of those was cut off.
 	await reportCutOffReadings(harness, String(root.id), now);
@@ -530,7 +542,8 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		steer: waiting.steer,
 		ask: async (childId, source, text) => {
 			const reason = "The host tried again and tried each fallback model of Settings. The team lead waits.";
-			await openAsk({ kind: "question", childId, source, text: redact(`Team lead ${leadName(childId) ?? childId} cannot go on. ${text}`), reason }, { harness: opened, state: memory.state, now, notifier });
+			const orchestratorId = leadOwner(childId);
+			await openAsk({ kind: "question", childId, ...(orchestratorId === undefined ? {} : { orchestratorId }), source, text: redact(`Team lead ${leadName(childId) ?? childId} cannot go on. ${text}`), reason }, { harness: opened, state: memory.state, now, notifier });
 		},
 		redact,
 		allowed: (childId) => guardGoalExecution(currentHost(), { childId }),
@@ -547,7 +560,8 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		const text = redact(`Blocked push of pl/${childId}: potential secret detected in ${summary}.`);
 		const reason = redact(`Secret scan matched ${summary}; push to origin was aborted.`);
 		const level = attentionLevel(memory.newest.get(childId));
-		const item = await opened.commit((tx) => openSecretPushBlockedItem(tx, { actionHash, childId, text, reason, level, time: now() }), BACKGROUND_CONTEXT);
+		const orchestratorId = leadOwner(childId);
+		const item = await opened.commit((tx) => openSecretPushBlockedItem(tx, { actionHash, childId, ...(orchestratorId === undefined ? {} : { orchestratorId }), text, reason, level, time: now() }), BACKGROUND_CONTEXT);
 		if (item !== null) await notifier.send(item);
 		return outcome;
 	};

@@ -60,7 +60,7 @@ of `openrig-borrowings`.
 | # | Epic | Slice | Ends with | Score | State |
 |---|---|---|---|---|---|
 | | **`chief-orchestrator/C1` - Many orchestrators.** A confirmed card starts a co-orchestrator in the same host, it survives a studio stop, and each record has an owner. First build `ensemble-shapes` S1 to S4. | | | | |
-| 1 | `chief-orchestrator/C1` | **Each team lead and item names its owner** | Each team lead row and item on the page says `chief`, also from an old store. | - | pending |
+| 1 | `chief-orchestrator/C1` | **Each team lead and item names its owner** | Each team lead row and item on the page says `chief`, also from an old store. | 1 | done |
 | 2 | `chief-orchestrator/C1` | **A confirmed start card starts a co-orchestrator** | After Confirm, the page lists the co-orchestrator with its goal, and it starts from its own prompt. It cannot write on its board, also after a host restart. A second Confirm starts nothing. The studio stays awake while it works. | - | pending |
 | 3 | `chief-orchestrator/C1` | **A co-orchestrator runs its own team lead** | Its team lead gets the card names only. Its stops, items, and blockers reach it, not the chief. A name that your message lacks waits for your press. No orchestrator steers the lead of another. | - | pending |
 | 4 | `chief-orchestrator/C1` | **After a studio start, every orchestrator comes back** | In a live stop and start, each open co-orchestrator returns with its prompt, tools, and team leads. A steer wakes its own lead, which keeps its Pi packages. | - | pending |

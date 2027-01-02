@@ -35,6 +35,7 @@ export type HeldStart = {
 	access?: AccessMode;
 	baseCommit?: string;
 	callKey: string;
+	orchestratorId?: string;
 	/** The number of the attention item. */
 	number: number;
 	state: "held" | "starting" | "started" | "denied";
@@ -59,8 +60,10 @@ const HeldStarts = defineDocFamily<HeldStart, HeldStart>({
 /** The held start of an action hash, or undefined. */
 export const findHeldStart = (harness: Harness, actionHash: string) => harness.snapshot(HeldStarts, actionHash, BACKGROUND_CONTEXT);
 
-function hashOf({ task, name, secrets, repo }: HoldInput["start"]): string {
-	return createHash("sha256").update(JSON.stringify(["grant", task, name, [...secrets].sort(), repo === null ? "" : repoKey(repo)])).digest("hex");
+function hashOf({ task, name, secrets, repo, orchestratorId }: HoldInput["start"]): string {
+	const parts: unknown[] = ["grant", task, name, [...secrets].sort(), repo === null ? "" : repoKey(repo)];
+	if (orchestratorId !== undefined) parts.push(orchestratorId);
+	return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 }
 
 /** The request id of the Telegram message that started the running turn, or undefined. */
@@ -86,7 +89,7 @@ export async function holdStart(harness: Harness, { start, named, from, now }: H
 	const opened = await harness.commit(async (tx) => {
 		const doc = await tx.doc(HeldStarts, actionHash, { ...start, actionHash, number: 0, state: "held" });
 		if (doc.number !== 0) return null;
-		const item = await openGrantItem(tx, { actionHash, text: start.task, grant, time: now(), ...(from === undefined ? {} : { from }) });
+		const item = await openGrantItem(tx, { actionHash, text: start.task, grant, time: now(), ...(from === undefined ? {} : { from }), ...(start.orchestratorId === undefined ? {} : { orchestratorId: start.orchestratorId }) });
 		doc.number = item.number!;
 		return item;
 	}, BACKGROUND_CONTEXT);
@@ -119,7 +122,7 @@ async function close(host: GrantHost, seen: HeldStart, childId: string): Promise
 		const doc = await tx.doc(HeldStarts, seen.actionHash, seen);
 		doc.state = "started";
 		doc.childId = childId;
-		await recordStart(tx, seen.callKey, { childId, task: seen.task, startedAt: Date.now() });
+		await recordStart(tx, seen.callKey, { childId, task: seen.task, startedAt: Date.now(), ...(seen.orchestratorId === undefined ? {} : { orchestratorId: seen.orchestratorId }) });
 		if (seen.repo !== null && seen.goalId !== undefined) await recordGoalRepoGrant(tx, seen.goalId, repoKey(seen.repo));
 		await closeItemIn(tx, seen.actionHash, item, closing);
 	}, BACKGROUND_CONTEXT);
@@ -145,6 +148,7 @@ async function allow(host: GrantHost, seen: HeldStart): Promise<PressOutcome> {
 			({ childId } = await host.startAllowed(seen.task, seen.secrets, {
 				name: seen.name || undefined, note: seen.note, goal: seen.goal, goalId: seen.goalId, check: seen.check,
 				role: seen.role, models: seen.models, workspace: seen.workspace, sharedWith: seen.sharedWith, access: seen.access, baseCommit: seen.baseCommit,
+				...(seen.orchestratorId === undefined ? {} : { orchestratorId: seen.orchestratorId }),
 			}));
 		} catch (error) {
 			await holdAgain(host, seen, error);

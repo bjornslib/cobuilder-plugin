@@ -16,6 +16,7 @@ export type SilentWatchDeps = Omit<AskDeps, "harness"> & {
 	store(): { harness: Harness; storage: Storage };
 	route: Pick<TeamLeadRoute, "running" | "turnRunning">;
 	memory: Pick<Memory, "started" | "newest" | "reading" | "checks" | "names">;
+	owner?(childId: string): string | undefined;
 	/** Runs `run` each `ms` and returns the cancel. Omitted: an interval that does not keep the process alive. */
 	every?(ms: number, run: () => Promise<void>): () => void;
 };
@@ -54,11 +55,13 @@ async function report(d: SilentWatchDeps, childId: string): Promise<void> {
 	const { harness } = d.store();
 	const thread = await openBlocker(harness, childId);
 	const blocker = thread === undefined ? "" : ` Its blocker thread ${thread} has no reply.`;
+	const orchestratorId = d.owner?.(childId);
 	await openAsk(
 		{
 			kind: "question",
 			label: LABEL,
 			childId,
+			...(orchestratorId === undefined ? {} : { orchestratorId }),
 			source: `silent:${childId}:${d.memory.started.get(childId)!.lastStopAt}`,
 			text: `Team lead ${d.memory.names.get(childId) ?? childId} stopped and has been idle for 30 minutes.${blocker}`,
 			reason: "Its newest stop does not say that the work is done, and nothing else asks you about it.",

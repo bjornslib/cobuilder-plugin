@@ -29,7 +29,9 @@ export function leadRow(lead, selected, select) {
 	row.setAttribute("role", "listitem");
 	if (selected) row.setAttribute("aria-current", "true");
 	const top = element("span", "t");
-	top.append(element("span", "", lead.id));
+	const title = element("span");
+	title.append(element("span", "", lead.id), element("span", "g", ` · ${lead.owner ?? "chief"}`));
+	top.append(title);
 	if (lead.openItems > 0) top.append(element("span", "badge needs", `${lead.openItems} need you`));
 	const age = lead.since ? ` since ${clock(lead.since)}` : "";
 	const line = lead.line ?? (lead.lastStopAt ? "" : "No stop was read yet.");

@@ -26,7 +26,8 @@ name: "cobuilder-priority: a live reader of session stops, with a pane for marks
 # Checked on 2027-01-01 (HEAD 0789f8e8): updated verified_at and edges for ensemble-shapes Slice 14 (workspace modes, read-only fixed-commit clones in repo_mirror.ts/job_repo.ts, readOnlyWorkDir in sandbox_argv.ts/team_lead_launch.ts/team_lead_launch.sh, sharedWith resolution and push suppression in rpc_team_lead_route.ts/oversight_host.ts/take_down_tool.ts, allTeamLeadRecords in team_lead_records.ts, and shared-folder writer rule in agents/team_lead.md).
 # Checked on 2027-01-01 (HEAD 5668ab7b): updated verified_at and edges for harness-profiles-and-providers Slice 4 (provider_registry/provider_registry.ts centralizing AuthKind, ProviderId, key/redaction env vars, stop-reader bindings, and pi-ai builders; migrating orchestrator_model.ts, host_models.ts, team_lead_launch.ts/.sh, priority-board.ts, stop_reader_launch.ts, secret_redaction.ts, and tools/machines/lightning_studio/host.sh).
 # Checked on 2027-01-02 (HEAD e586afa3): updated verified_at and edges for harness-profiles-and-providers Slice 7 (provider_registry/claude_sdk_auth.ts, provider_registry.ts anthropic-subscription/claude-sdk builder, team_lead_launch.ts/.sh claudeSdk bwrap mounts and fd-3 claude_sdk_token delivery, priority-board.ts sealed claude-sdk-auth childEnv handling).
-verified_at: e586afa3f27f178fd6b967c5c5a03db9d959bca7
+# Checked on 2027-01-02 (HEAD 5b6ca561): updated verified_at and edges for chief-orchestrator Slice 1 (orchestrator_registry/orchestrator_records.ts priority.orchestrators, owner resolution in web_page_state.ts, and orchestratorId propagation across held_start, board_post_tool, steer_tool, open_ask, wake_outbox, lead_steers, held_steer, process_exit, escalation_watch, silent_watch, stop_at_target, and oversight_host).
+verified_at: 5b6ca56132a27987b0153e6b9331b62afd839311
 
 public_interface:
   - "priority-dev/hosts/claude-code/.claude-plugin/plugin.json (userConfig: priority_dev_dir, program, timeout_seconds, llm_api_key)"
@@ -475,7 +476,7 @@ modules:
     path: priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts
     public_interface: [startOversightHost, OversightHost, OversightHostOptions, OversightEvent, ORCHESTRATOR_INSTRUCTIONS, StartedTeamLead, Memory]
     allowed_inbound: [durable_conversation_entries, durable_conversation_route, durable_deliver_stop, durable_engineer_press, durable_scenario_replay, durable_telegram_outbox, durable_web_gateway, durable_web_page_host, durable_web_page_state, durable_press_held_post, durable_oversight_tools, durable_board_view, durable_keep_awake, durable_last_work, durable_held_start, durable_telegram_item_answer, durable_telegram_gateway, durable_steer_tool, durable_report_sources, durable_day_route, durable_telegram_report, durable_team_file_route, durable_silent_watch, durable_goal_spend, durable_cost_route, durable_stop_at_target, durable_take_down_tool]
-    allowed_outbound: [durable_coding_harness, durable_deliver_stop, durable_provider_recovery, durable_done_check, durable_stop_check, durable_press_held_post, durable_press_task, durable_read_only_board, durable_team_lead_route, durable_child_reading, durable_team_lead_data_quote, durable_host_input, durable_orchestrator_model, durable_steer_gate, durable_steer_team_lead_tool, durable_attention_notifier, durable_attention_item, durable_attention_level, host_ports, durable_policy_source, durable_engineer_grant, durable_secret_redaction, durable_secret_vault, durable_team_lead_launch, durable_team_lead_board, durable_bridge_model, durable_interrupted_calls, durable_board_wake, durable_report_interrupted_calls, durable_team_lead_records, durable_host_models, durable_send_lead_steer, durable_oversight_tools, durable_held_steer, durable_waiting_state, durable_board_seat, durable_lead_names, durable_config_file, durable_config_model_check, durable_repo_start, durable_held_start, durable_goal_repo_grant, durable_start_team_lead_tool, durable_take_down_tool, durable_launch_spec, durable_escalation_watch, durable_open_ask, durable_config_repo_list, durable_repo_goal, durable_git_sync, durable_later_facts, durable_goal_input, durable_earlier_entries, durable_missed_work, durable_authorization_record, durable_waiting_work_report, durable_process_exit, durable_team_file, durable_silent_watch, durable_goal_spend, durable_stop_at_target]
+    allowed_outbound: [durable_coding_harness, durable_deliver_stop, durable_provider_recovery, durable_done_check, durable_stop_check, durable_press_held_post, durable_press_task, durable_read_only_board, durable_team_lead_route, durable_child_reading, durable_team_lead_data_quote, durable_host_input, durable_orchestrator_model, durable_steer_gate, durable_steer_team_lead_tool, durable_attention_notifier, durable_attention_item, durable_attention_level, host_ports, durable_policy_source, durable_engineer_grant, durable_secret_redaction, durable_secret_vault, durable_team_lead_launch, durable_team_lead_board, durable_bridge_model, durable_interrupted_calls, durable_board_wake, durable_report_interrupted_calls, durable_team_lead_records, durable_host_models, durable_send_lead_steer, durable_oversight_tools, durable_held_steer, durable_waiting_state, durable_board_seat, durable_lead_names, durable_config_file, durable_config_model_check, durable_repo_start, durable_held_start, durable_goal_repo_grant, durable_start_team_lead_tool, durable_take_down_tool, durable_launch_spec, durable_escalation_watch, durable_open_ask, durable_config_repo_list, durable_repo_goal, durable_git_sync, durable_later_facts, durable_goal_input, durable_earlier_entries, durable_missed_work, durable_authorization_record, durable_waiting_work_report, durable_process_exit, durable_team_file, durable_silent_watch, durable_goal_spend, durable_stop_at_target, durable_orchestrator_registry]
     rule: "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler (deliverStops, wired with saveLeadWip and guarded pushLeadWork) to route.onStop: a stop saves uncommitted WIP non-destructively, pushes clean commits to pl/<childId> (opening a secret-push-blocked attention item if secret scan blocks push), reads the session file, keeps the Reading as the newest of its team lead, runs provider_recovery on provider-ended turns, and admits one quoted child reading. Steer delivery checks behindNoticesForLead and appends one-line behind notices when the lead's repo is behind origin without merging or rebasing. Registers nine orchestrator tools through oversight_tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, board_post, restart_team_lead, take_down_team_lead, list_shapes, and start_shape. It saves a record of each started team lead and adopts the stored ones before it resumes, reports interrupted seat calls to the orchestrator, and wakes it for each board post that names /root. It also installs Board with a `board` tool that only reads for the orchestrator, gives the route the board of the team leads (onBoard), adds the seat model beside its models, opens a seat for each started team lead, ends the interrupted seat calls before it resumes, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
   - id: durable_earlier_entries
     path: priority-dev/hosts/durable/conversation_view/earlier_entries.ts
@@ -583,8 +584,8 @@ modules:
     path: priority-dev/hosts/durable/engineer_channels/web_page_state.ts
     public_interface: [StateMessage, StateTeamLead, StateAttention, WebPageState, unescapeData, inputMessage, webPageState]
     allowed_inbound: [durable_conversation_entries, durable_engineer_message, durable_telegram_job_chat, durable_web_gateway, durable_escalation_watch, durable_earlier_entries]
-    allowed_outbound: [durable_goal_spend, durable_team_lead_status, durable_done_check, durable_attention_item, durable_oversight_host, durable_policy_source, durable_secret_redaction, durable_telegram_channel, durable_waiting_work_report, durable_web_channel, durable_oversight_tools, durable_engineer_input, durable_web_settings, durable_stop_at_target]
-    rule: "Builds the state that GET /api/state returns, from the host, the goal spend/budget, the waiting-work report, and the policy source."
+    allowed_outbound: [durable_goal_spend, durable_team_lead_status, durable_done_check, durable_attention_item, durable_oversight_host, durable_orchestrator_registry, durable_policy_source, durable_secret_redaction, durable_telegram_channel, durable_waiting_work_report, durable_web_channel, durable_oversight_tools, durable_engineer_input, durable_web_settings, durable_stop_at_target]
+    rule: "Builds the state that GET /api/state returns, from the host, the goal spend/budget, the waiting-work report, and the policy source, resolving each team lead and attention item owner from durable_orchestrator_registry."
   - id: durable_config_file
     path: priority-dev/hosts/durable/host_config/config_file.ts
     public_interface: [ModelField, MODEL_KEYS, MODEL_FIELDS, FALLBACKS_KEY, HostConfig, emptyConfig, parseConfig, readConfig, configText, isRepoName]
@@ -1057,7 +1058,7 @@ modules:
     path: priority-dev/hosts/durable/board_wake/wake_outbox.ts
     public_interface: [ORCHESTRATOR_ADDRESS, WakeEntry, WakeOutbox, OutboxDeps, outboxTool]
     allowed_inbound: [durable_board_wake]
-    allowed_outbound: [durable_board_seat, durable_lead_steers, durable_team_lead_board, durable_blocker_threads]
+    allowed_outbound: [durable_board_seat, durable_lead_steers, durable_team_lead_board, durable_blocker_threads, durable_team_lead_records]
     rule: "The outbox of unsent wakes. outboxTool wraps the `board` tool so that the entry is written in the same commit as the post. Engine-bound (pi-durable; Board types)."
   - id: durable_report_interrupted_calls
     path: priority-dev/hosts/durable/team_lead_board/seat_calls/report_interrupted_calls.ts
@@ -1067,8 +1068,8 @@ modules:
     rule: "Sends one quoted, redacted board-pending input for each team lead with an outcome that the orchestrator does not have, then marks those outcomes. Engine-bound (pi-durable types)."
   - id: durable_team_lead_records
     path: priority-dev/hosts/durable/team_lead_registry/team_lead_records.ts
-    public_interface: [saveTeamLeadRecord, teamLeadRecord, allTeamLeadRecords, markLeadStopped, leadModel, leadModels, saveLeadModel, saveCheckResult, adoptTeamLeads, grantResetText, GrantReset, saveSilentReported, reportedSilent, noRestartOf, setLeadsNoRestart]
-    allowed_inbound: [durable_oversight_host, durable_silent_watch, durable_stop_check, durable_goal_spend, durable_stop_at_target, durable_take_down_tool]
+    public_interface: [saveTeamLeadRecord, teamLeadRecord, leadOrchestratorIn, allTeamLeadRecords, markLeadStopped, leadModel, leadModels, saveLeadModel, saveCheckResult, adoptTeamLeads, grantResetText, GrantReset, saveSilentReported, reportedSilent, noRestartOf, setLeadsNoRestart]
+    allowed_inbound: [durable_oversight_host, durable_silent_watch, durable_stop_check, durable_goal_spend, durable_stop_at_target, durable_take_down_tool, durable_wake_outbox]
     allowed_outbound: [durable_team_lead_route, durable_done_check]
     rule: "The Durable document priority.team_lead_records. A later host run gives each stored lead to the route and starts no process. Engine-bound (pi-durable, chord)."
   - id: durable_lead_steers
@@ -1109,7 +1110,7 @@ modules:
     rule: "Stores the newest Reading of each team lead (redacted), a read in progress, and the end of a hold. It wraps the steer of the route, so an accepted steer ends the hold. Engine-bound (pi-durable, chord)."
   - id: durable_held_steer
     path: priority-dev/hosts/durable/waiting_lead/held_steer.ts
-    public_interface: [askEngineer, findHeldSteer, closeHeldSteer]
+    public_interface: [HeldSteer, askEngineer, findHeldSteer, closeHeldSteer]
     allowed_inbound: [durable_oversight_host, durable_engineer_press, durable_later_facts, durable_process_exit, durable_stop_at_target, durable_take_down_tool]
     allowed_outbound: [durable_attention_item, durable_attention_notifier, durable_send_lead_steer, durable_steer_gate, durable_closed_item]
     rule: "The steer behind an attention item of a waiting lead: opens the item through the Notifier port, and closes the item and the stored steer together. Engine-bound (pi-durable, chord)."
@@ -1321,8 +1322,14 @@ modules:
     path: priority-dev/hosts/durable/cost_target/stop_at_target.ts
     public_interface: [costTargetActionHash, findOpenCostTargetItem, isGoalStopped, enforceGoalBudget, handleCostTargetPress, guardGoalExecution]
     allowed_inbound: [durable_cost_route, durable_oversight_host, durable_engineer_press, durable_web_gateway, durable_telegram_gateway, durable_web_page_state]
-    allowed_outbound: [durable_attention_item, durable_closed_item, durable_host_input, durable_oversight_host, durable_team_lead_records, durable_held_steer, durable_goal_spend]
+    allowed_outbound: [durable_attention_item, durable_closed_item, durable_host_input, durable_oversight_host, durable_team_lead_records, durable_held_steer, durable_goal_spend, durable_orchestrator_registry]
     rule: "Enforces goal cost targets: aborts orchestrator turn, stops leads without setting noRestart, cancels providerRecovery timers, opens one idempotent cost-target attention item, handles Raise/Clear (closing item and sending fixed host input with no grants) and Stop (setting noRestart and withdrawing open items), and guards execution paths. Engine-bound (pi-durable, chord)."
+  - id: durable_orchestrator_registry
+    path: priority-dev/hosts/durable/orchestrator_registry/orchestrator_records.ts
+    public_interface: [ORCHESTRATOR_RECORD_KIND, ClosedAs, OrchestratorRecord, Owned, ownerOf, openOrchestrators, orchestratorNames, ownerName]
+    allowed_inbound: [durable_web_page_state, durable_oversight_host, durable_stop_at_target]
+    allowed_outbound: []
+    rule: "Leaf. The Durable document priority.orchestrators holding co-orchestrator records, and ownerOf, openOrchestrators, orchestratorNames, and ownerName helpers mapping absent orchestratorId to chiefId. Engine-bound (pi-durable, chord)."
 
 governed_by:
   - ADR-0063

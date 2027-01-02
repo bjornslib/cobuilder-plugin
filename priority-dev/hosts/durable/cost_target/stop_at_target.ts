@@ -5,7 +5,8 @@ import { findAttention, openAttentionItems, openCostTargetItem } from "../attent
 import { closeItem, type Closing } from "../attention_notification/closed_item.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
-import { setLeadsNoRestart } from "../team_lead_registry/team_lead_records.ts";
+import { ownerOf } from "../orchestrator_registry/orchestrator_records.ts";
+import { setLeadsNoRestart, teamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
 import { closeHeldSteer, findHeldSteer } from "../waiting_lead/held_steer.ts";
 import { type GoalRef, goalSpend, setCostTarget, spendAllowed, targetKey } from "./goal_spend.ts";
 
@@ -67,11 +68,18 @@ async function openCostTargetIfNeeded(host: OversightHost, goal: GoalRef): Promi
 		spend.unknownPriceModels.length > 0
 			? `Stopped at cost target: unknown model price for ${spend.unknownPriceModels.join(", ")}. Clear the target or stop the goal.`
 			: "Spend reached the budget. Raise the target or stop the goal.";
+	const orchestratorId =
+		"childId" in goal
+			? ownerOf(host.teamLeads().find((lead) => lead.childId === goal.childId) ?? (await teamLeadRecord(host.harness, goal.childId)) ?? {}, host.orchestratorId)
+			: goal.orchestratorId === "root"
+				? host.orchestratorId
+				: goal.orchestratorId;
 	const item = await host.harness.commit(
 		(tx) =>
 			openCostTargetItem(tx, {
 				actionHash,
 				...("childId" in goal ? { childId: goal.childId } : {}),
+				orchestratorId,
 				text: `${who} reached its cost target.`,
 				reason,
 				time: host.steering.now(),

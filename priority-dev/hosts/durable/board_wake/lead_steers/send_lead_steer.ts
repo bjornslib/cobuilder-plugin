@@ -5,9 +5,15 @@ const ID = "[A-Za-z0-9_-]{1,64}";
 const LINE = new RegExp(`^Read board (thread ${ID}|threads ${ID}(, ${ID})+)$`);
 
 /** The payload of a `board-steer` action. */
-export type BoardSteer = { childId: string; threadId: string; lastMessageId: string; text: string };
+export type BoardSteer = { childId: string; threadId: string; lastMessageId: string; text: string; orchestratorId?: string };
 
-export const boardSteerOf = (childId: string, threadId: string, lastMessageId: string): BoardSteer => ({ childId, threadId, lastMessageId, text: `Read board thread ${threadId}` });
+export const boardSteerOf = (childId: string, threadId: string, lastMessageId: string, orchestratorId?: string): BoardSteer => ({
+	childId,
+	threadId,
+	lastMessageId,
+	text: `Read board thread ${threadId}`,
+	...(orchestratorId === undefined ? {} : { orchestratorId }),
+});
 
 /** One steer for the steers of one lead: its line names each of their threads once. */
 export function joinedSteer(steers: [BoardSteer, ...BoardSteer[]]): BoardSteer {

@@ -34,13 +34,15 @@ export type EscalationWatch = {
 };
 
 /** `conversation` is that of the orchestrator. */
-export type EscalationWatchDeps = AskDeps & { conversation: Conversation };
+export type EscalationWatchDeps = AskDeps & { conversation: Conversation; leadOwner?(childId: string): string | undefined };
 
 function ask(answer: OrchestratorAnswer, d: EscalationWatchDeps) {
 	const childId = leadOfInput(answer.input, d.state().teamLeads);
+	const orchestratorId = childId === undefined ? String(d.conversation.id) : (d.leadOwner?.(childId) ?? String(d.conversation.id));
 	return openAsk({
 		kind: "question",
 		...(childId === undefined ? {} : { childId }),
+		orchestratorId,
 		source: entrySource(answer.key),
 		text: answer.text,
 		reason: ASK_REASON,

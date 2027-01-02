@@ -15,6 +15,7 @@ export const ATTENTION_ITEM_KIND = "priority.attention_item";
  */
 export type AttentionItem = {
 	childId?: string;
+	orchestratorId?: string;
 	kind?: "grant" | "question" | "process-exit" | "cost-target" | "secret-push-blocked";
 	/** The name of a question item that the host opens by itself: the page shows it in place of the kind. */
 	label?: "Silent stop";
@@ -41,7 +42,7 @@ export type AttentionItem = {
 export type BlockedSteer = { text: string; now(): number; steerId?: string };
 
 /** What `openAttention` needs besides the decision: the Durable harness, the state that holds the newest Reading of each team lead, and the steer when the host knows it. */
-export type AttentionDeps = { harness: Harness; state(): OrchestratorState; steer?: BlockedSteer };
+export type AttentionDeps = { harness: Harness; state(): OrchestratorState; steer?: BlockedSteer; orchestratorId?: string };
 
 /** How many attention items the store opened. It gives each item its number. */
 const AttentionCount = defineDoc<{ opened: number }>({
@@ -81,6 +82,7 @@ export async function openAttention(d: GateDecision, childId: string | undefined
 	if ((await deps.harness.snapshot(AttentionItems, d.actionHash, BACKGROUND_CONTEXT)) !== undefined) return null;
 	const item: AttentionItem = {
 		...(childId === undefined ? {} : { childId }),
+		...(deps.orchestratorId === undefined ? {} : { orchestratorId: deps.orchestratorId }),
 		level: attentionLevel(childId === undefined ? undefined : deps.state().newestReadings[childId]),
 		verdict: d.verdict,
 		ruleId: d.ruleId,
@@ -100,7 +102,7 @@ export async function openAttention(d: GateDecision, childId: string | undefined
 }
 
 /** Open the item of a held start in the commit of the caller, with the next number of the store. */
-export async function openGrantItem(tx: Transaction, held: Pick<AttentionItem, "actionHash" | "text" | "grant" | "from" | "time">): Promise<AttentionItem> {
+export async function openGrantItem(tx: Transaction, held: Pick<AttentionItem, "actionHash" | "text" | "grant" | "from" | "time" | "orchestratorId">): Promise<AttentionItem> {
 	const count = await tx.doc(AttentionCount);
 	count.opened += 1;
 	const item: AttentionItem = {
@@ -139,14 +141,14 @@ async function openIdempotentItem(tx: Transaction, seed: AttentionItem): Promise
 }
 
 /** Open a `cost-target` attention item if not already open for `actionHash`. Returns the item when newly opened, or null if already open. */
-export function openCostTargetItem(tx: Transaction, costTarget: Pick<AttentionItem, "actionHash" | "childId" | "text" | "reason" | "time">): Promise<AttentionItem | null> {
+export function openCostTargetItem(tx: Transaction, costTarget: Pick<AttentionItem, "actionHash" | "childId" | "orchestratorId" | "text" | "reason" | "time">): Promise<AttentionItem | null> {
 	return openIdempotentItem(tx, { ...costTarget, kind: "cost-target", level: attentionLevel(undefined), verdict: "ASK", ruleId: "cost-target", readingHash: "" });
 }
 
 /** Open a `secret-push-blocked` attention item if not already open for `actionHash`. Returns the item when newly opened, or null if already open. */
 export function openSecretPushBlockedItem(
 	tx: Transaction,
-	blocked: Pick<AttentionItem, "actionHash" | "childId" | "text" | "reason" | "time"> & { level?: AttentionLevel },
+	blocked: Pick<AttentionItem, "actionHash" | "childId" | "orchestratorId" | "text" | "reason" | "time"> & { level?: AttentionLevel },
 ): Promise<AttentionItem | null> {
 	return openIdempotentItem(tx, { ...blocked, kind: "secret-push-blocked", level: blocked.level ?? attentionLevel(undefined), verdict: "DENY", ruleId: "secret-scan", readingHash: "" });
 }
