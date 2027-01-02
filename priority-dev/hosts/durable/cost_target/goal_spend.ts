@@ -1,5 +1,6 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { type ConversationId, defineDoc, type Harness, UsageDoc } from "@earendil-works/pi-durable";
+import { ownerOf } from "../orchestrator_registry/orchestrator_records.ts";
 import type { LeadStats } from "../stop_delivery/team_lead_route.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { leadModel } from "../team_lead_registry/team_lead_records.ts";
@@ -107,8 +108,8 @@ export async function goalSpend(host: OversightHost, _storeFile: string, goal: G
 	const orch = await orchestratorSpend(host, goal.orchestratorId);
 	let usd = orch.usd;
 	const unknown = [...orch.unknown];
-	const isRoot = goal.orchestratorId === "root" || goal.orchestratorId === host.orchestratorId;
-	for (const lead of isRoot ? leads : []) {
+	const targetOwner = goal.orchestratorId === "root" ? host.orchestratorId : goal.orchestratorId;
+	for (const lead of leads.filter((entry) => ownerOf(entry, host.orchestratorId) === targetOwner)) {
 		const stored = Object.hasOwn(storedCosts, lead.childId) ? storedCosts[lead.childId] : undefined;
 		const one = await singleLeadSpend(host, lead.childId, stored, lead.figures);
 		usd += one.usd;

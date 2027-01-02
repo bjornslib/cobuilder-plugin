@@ -15,7 +15,7 @@ import { childReadingRequestId, readStop, type ChildReading } from "./child_read
 import { readSessionFile } from "./session_read.ts";
 import { quoteLateReading, quoteTeamLeadData, quoteUnreadStop, type StopFacts } from "./team_lead_data_quote.ts";
 import type { TranscriptRef } from "./team_lead_route.ts";
-import { causeOf, deliverUnreadStop, jobOf, type UnreadStopDeps } from "./unread_stop.ts";
+import { causeOf, deliverUnreadStop, jobOf, leadOrchestratorId, type UnreadStopDeps } from "./unread_stop.ts";
 
 export type StopDeliveryDeps = UnreadStopDeps & {
 	/** Runs the done check of a job at a stop that reads done. */
@@ -89,14 +89,15 @@ const stopRequestId = (facts: StopFacts) => `stop:${facts.sessionId}:${facts.lea
 /** Admit the one input of a stop. False: the store already holds it. `quiet`: the host handles the stop itself, so it starts no turn of the orchestrator. */
 async function admitStop(d: StopDeliveryDeps, facts: StopFacts, early: ReadOutcome | undefined, quiet: boolean): Promise<boolean> {
 	const requestId = stopRequestId(facts);
-	const known = await d.harness.commit((tx) => tx.submissionByRequest(Number(d.orchestratorId) as ConversationId, requestId), BACKGROUND_CONTEXT);
+	const targetId = leadOrchestratorId(d, facts.childId);
+	const known = await d.harness.commit((tx) => tx.submissionByRequest(Number(targetId) as ConversationId, requestId), BACKGROUND_CONTEXT);
 	const job = jobOf(d, facts.childId, facts.leafId);
 	const text =
 		early !== undefined && "child" in early
 			? quoteTeamLeadData(redactStrings(d.redact, early.child), job)
 			: quoteUnreadStop(redactStrings(d.redact, facts), early === undefined ? "not read yet" : d.redact(`not read: ${early.cause}`), job);
-	if (quiet) await noteHostRecord(d.harness, d.orchestratorId, requestId, { text, at: d.now() });
-	else await admitHostInput(d.harness, d.orchestratorId, text, requestId);
+	if (quiet) await noteHostRecord(d.harness, targetId, requestId, { text, at: d.now() });
+	else await admitHostInput(d.harness, targetId, text, requestId);
 	return known === undefined;
 }
 
@@ -104,8 +105,8 @@ async function admitStop(d: StopDeliveryDeps, facts: StopFacts, early: ReadOutco
 function stopDelivery(d: StopDeliveryDeps) {
 	const admitted = new Set<string>();
 	/** A record with no `text` only takes the request id of a reading that the stop input holds, so no later record repeats it. */
-	const recordReading = async (requestId: string, text?: string) => {
-		await noteHostRecord(d.harness, d.orchestratorId, requestId, text === undefined ? undefined : { text, at: d.now() });
+	const recordReading = async (childId: string, requestId: string, text?: string) => {
+		await noteHostRecord(d.harness, leadOrchestratorId(d, childId), requestId, text === undefined ? undefined : { text, at: d.now() });
 		if (admitted.has(requestId)) return;
 		admitted.add(requestId);
 		d.observe({ kind: "reading_admitted", requestId });
@@ -113,10 +114,10 @@ function stopDelivery(d: StopDeliveryDeps) {
 	const sendReading = async (facts: StopFacts, outcome: ReadOutcome) => {
 		if ("child" in outcome) {
 			const child = redactStrings(d.redact, outcome.child);
-			return recordReading(childReadingRequestId(outcome.child), quoteLateReading(child, child));
+			return recordReading(facts.childId, childReadingRequestId(outcome.child), quoteLateReading(child, child));
 		}
 		const requestId = `child.reading.failed:${facts.sessionId}:${facts.leafId}`;
-		await noteHostRecord(d.harness, d.orchestratorId, requestId, { text: quoteLateReading(facts, d.redact(`not read: ${outcome.cause}`)), at: d.now() });
+		await noteHostRecord(d.harness, leadOrchestratorId(d, facts.childId), requestId, { text: quoteLateReading(facts, d.redact(`not read: ${outcome.cause}`)), at: d.now() });
 	};
 	/** A reading that ends after its stop went. A host that closed meanwhile keeps nothing of it: the next host shows the stop as not read. */
 	const follow = (running: Running, facts: StopFacts) =>
@@ -145,7 +146,7 @@ function stopDelivery(d: StopDeliveryDeps) {
 		if (early === undefined) return follow(running, facts);
 		await keep(d, running, early);
 		if (!("child" in early)) return;
-		if (fresh) await recordReading(childReadingRequestId(early.child));
+		if (fresh) await recordReading(facts.childId, childReadingRequestId(early.child));
 		else await sendReading(facts, early);
 	};
 }

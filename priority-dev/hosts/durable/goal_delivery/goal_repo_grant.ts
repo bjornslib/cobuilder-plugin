@@ -19,19 +19,23 @@ const GoalRepoGrants = defineDoc<{ grants: Record<string, string[]> }>({
 
 const LEAD_INPUT = /^(?:<team-lead-data childId="([^"]*)">|<board-data author="([^"]*)")/;
 
-/** Return true when `repoKey` (case-insensitive `owner/name`) is approved for `goalId`. */
-export async function goalHasRepoGrant(harness: Harness, goalId: string, repoKey: string): Promise<boolean> {
+const grantScopeKey = (goalId: string, orchestratorId?: string) => (orchestratorId === undefined ? goalId : `${orchestratorId}:${goalId}`);
+
+/** Return true when `repoKey` (case-insensitive `owner/name`) is approved for `goalId` (scoped to `orchestratorId` when given). */
+export async function goalHasRepoGrant(harness: Harness, goalId: string, repoKey: string, orchestratorId?: string): Promise<boolean> {
 	const grants = (await harness.snapshot(GoalRepoGrants, BACKGROUND_CONTEXT))?.grants;
-	if (grants === undefined || !Object.hasOwn(grants, goalId)) return false;
-	return grants[goalId]!.includes(repoKey.toLowerCase());
+	const scopeKey = grantScopeKey(goalId, orchestratorId);
+	if (grants === undefined || !Object.hasOwn(grants, scopeKey)) return false;
+	return grants[scopeKey]!.includes(repoKey.toLowerCase());
 }
 
-/** Record `(goalId, repoKey)` in `priority.goal_repo_grants` inside the caller's transaction. */
-export async function recordGoalRepoGrant(tx: Transaction, goalId: string, repoKey: string): Promise<void> {
+/** Record `(goalId, repoKey)` in `priority.goal_repo_grants` inside the caller's transaction, scoped to `orchestratorId` when given. */
+export async function recordGoalRepoGrant(tx: Transaction, goalId: string, repoKey: string, orchestratorId?: string): Promise<void> {
 	const key = repoKey.toLowerCase();
+	const scopeKey = grantScopeKey(goalId, orchestratorId);
 	const doc = await tx.doc(GoalRepoGrants);
-	if (!Object.hasOwn(doc.grants, goalId)) doc.grants[goalId] = [key];
-	else if (!doc.grants[goalId]!.includes(key)) doc.grants[goalId]!.push(key);
+	if (!Object.hasOwn(doc.grants, scopeKey)) doc.grants[scopeKey] = [key];
+	else if (!doc.grants[scopeKey]!.includes(key)) doc.grants[scopeKey]!.push(key);
 }
 
 function goalIdOfEntry(entry: EntryRecord, leads: GoalLeadRef[]): string | undefined {

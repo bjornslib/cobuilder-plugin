@@ -11,6 +11,7 @@ import { saveCostTarget } from "../cost_target/cost_route.ts";
 import { guardGoalExecution } from "../cost_target/stop_at_target.ts";
 import { dayRoute } from "../day_report/day_route.ts";
 import { confirmStartCard, startCardReason } from "../orchestrator_start/confirm_start.ts";
+import { ownerOf } from "../orchestrator_registry/orchestrator_records.ts";
 import { AnswerSwitchRefused } from "../policy_source/answer_switch.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
@@ -75,11 +76,14 @@ async function admitAnswer(req: IncomingMessage, res: ServerResponse, o: PageOpt
 	for (const [name, value] of Object.entries(req.headers)) if (typeof value === "string") headers.set(name, value);
 	const answer = await webAnswer(new Request("http://page/api/answer", { method: "POST", headers, body: new Uint8Array(await bodyOf(req)) }), o.token);
 	if (answer === null) return sendJson(res, 400, { error: "The answer needs a text and a request id." });
-	if (!(await guardGoalExecution(o.host, { orchestratorId: "root" }))) {
+	const item = answer.itemNumber === undefined ? undefined : await openQuestion(o.host.harness, o.host.storage, answer.itemNumber);
+	const lead = answer.childId === undefined ? undefined : o.host.teamLeads().find((entry) => entry.childId === answer.childId);
+	const targetId = ownerOf(item ?? lead ?? {}, o.host.orchestratorId);
+	const targetGoal = targetId === o.host.orchestratorId ? { orchestratorId: "root" } : { orchestratorId: targetId };
+	if (!(await guardGoalExecution(o.host, targetGoal))) {
 		return sendJson(res, 409, { error: "This goal is stopped because it reached its cost target. Raise or clear the cost target to continue." });
 	}
-	await admitHostInput(o.host.harness, o.host.orchestratorId, answer.content, answer.requestId, ENGINEER_ENTRY);
-	const item = answer.itemNumber === undefined ? undefined : await openQuestion(o.host.harness, o.host.storage, answer.itemNumber);
+	await admitHostInput(o.host.harness, targetId, answer.content, answer.requestId, ENGINEER_ENTRY);
 	if (item !== undefined) {
 		const words = o.host.redact(answerWords(answer.content, item.text ?? ""));
 		await closeItem(o.host.harness, item.actionHash, { reason: "answered", by: "engineer", closedAt: o.host.steering.now(), answer: words });

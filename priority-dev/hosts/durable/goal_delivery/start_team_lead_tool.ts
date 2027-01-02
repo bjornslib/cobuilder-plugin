@@ -45,7 +45,7 @@ export type StartTeamLeadDeps = {
 	harness(): Harness;
 	now(): number;
 	/** Return false when the goal reached its budget and no new team lead may start. */
-	allowStart?(): Promise<boolean>;
+	allowStart?(orchestratorId?: string): Promise<boolean>;
 };
 
 const START_PARAMETERS = obj(
@@ -111,7 +111,7 @@ export function startTeamLeadTool(d: StartTeamLeadDeps) {
 			let refused = false;
 			let terminate = false;
 			try {
-				if (d.allowStart !== undefined && !(await d.allowStart())) {
+				if (d.allowStart !== undefined && !(await d.allowStart(String(api.conversationId)))) {
 					terminate = true;
 					throw new Error("The goal reached its cost target, so no team lead can start.");
 				}

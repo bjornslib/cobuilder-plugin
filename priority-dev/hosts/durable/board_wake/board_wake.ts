@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ConversationId, Harness, Transaction } from "@earendil-works/pi-durable";
 import type { createBoard } from "@howaboua/pi-durable-board";
 import { admitHostInput } from "../conversation_host/host_input.ts";
+import { ownerOf } from "../orchestrator_registry/orchestrator_records.ts";
 import { escapeAttribute } from "../stop_delivery/team_lead_data_quote.ts";
 import { quoteJson } from "../team_lead_board/team_lead_board.ts";
 import { type DroppedNotices, type LeadSteerDeps, leadSteers } from "./lead_steers/lead_steers.ts";
@@ -28,14 +29,16 @@ const defaultTimer = (run: () => unknown, ms: number) => {
 const block = (e: WakeEntry) =>
 	`<board-data author="${escapeAttribute(e.author)}" thread="${escapeAttribute(e.thread)}" message="${escapeAttribute(e.id)}">\n${quoteJson(e.text)}\n</board-data>`;
 
-type Group = { id: string; members: string[]; input: string };
+type Group = { id: string; ownerId: string; members: string[]; input: string };
 
 /**
- * Freeze the waiting posts as one group, in post order, once the oldest one waited JOIN_MS: as many as MAX_INPUT_CHARS holds. A
+ * Freeze the waiting posts of one owner as one group, in post order, once the oldest one waited JOIN_MS: as many as MAX_INPUT_CHARS holds. A
  * group that is already frozen goes again first and unchanged, so its request id still names the same input.
  */
-async function freeze(tx: Transaction, now: number): Promise<Group | undefined> {
-	const waiting = Object.values((await tx.doc(WakeOutbox)).entries).sort((a, b) => a.at - b.at);
+async function freeze(tx: Transaction, now: number, chiefId: string, ownerId: string): Promise<Group | undefined> {
+	const waiting = Object.values((await tx.doc(WakeOutbox)).entries)
+		.filter((e) => ownerOf(e, chiefId) === ownerId)
+		.sort((a, b) => a.at - b.at);
 	let id = waiting.find((e) => e.group !== undefined)?.group;
 	if (id === undefined) {
 		const first = waiting[0];
@@ -50,22 +53,22 @@ async function freeze(tx: Transaction, now: number): Promise<Group | undefined> 
 		}
 	}
 	const members = waiting.filter((e) => e.group === id);
-	return { id, members: members.map((e) => e.id), input: members.map(block).join("\n") };
+	return { id, ownerId, members: members.map((e) => e.id), input: members.map(block).join("\n") };
 }
 
 /**
  * The wakes of board posts. `tool` wraps the `board` tool: a post that names the orchestrator enters the outbox, and a
  * post that names a team lead keeps its steer. `start` sends what an earlier host left, and the wake of each later post.
  */
-export function boardWake(o: WakeOptions & Omit<LeadSteerDeps, "orchestrator"> & { now(): number; redact(text: string): string; leadName(childId: string): string | undefined; allowRoot?(): Promise<boolean> }) {
+export function boardWake(o: WakeOptions & Omit<LeadSteerDeps, "orchestrator"> & { now(): number; redact(text: string): string; leadName(childId: string): string | undefined; allowRoot?(orchestratorId?: string): Promise<boolean> }) {
 	const setTimer = o.setTimer ?? defaultTimer;
 	let target: { harness: Harness; orchestratorId: string } | undefined;
 	let queue = Promise.resolve();
 	let scheduled = false;
 	const orchestrator: DroppedNotices = {
-		idle: async () => {
+		idle: async (orchestratorId?: string) => {
 			// Read before the commit: inside one, this read would wait for the commit itself.
-			const conversation = (await target!.harness.conversation(Number(target!.orchestratorId) as ConversationId, BACKGROUND_CONTEXT))!;
+			const conversation = (await target!.harness.conversation(Number(orchestratorId ?? target!.orchestratorId) as ConversationId, BACKGROUND_CONTEXT))!;
 			await conversation.waitForIdle(BACKGROUND_CONTEXT);
 			return async (tx, text, requestId) => void (await conversation.admit(tx, { type: "input", content: o.redact(text), requestId, whenBusy: "followUp" }));
 		},
@@ -73,16 +76,28 @@ export function boardWake(o: WakeOptions & Omit<LeadSteerDeps, "orchestrator"> &
 	};
 	const steers = leadSteers({ route: o.route, state: o.state, policy: o.policy, ask: o.ask, running: o.running, orchestrator, setTimer, now: o.now, ...(o.allowLead === undefined ? {} : { allowLead: o.allowLead }), ...(o.allowRoot === undefined ? {} : { allowRoot: o.allowRoot }), ...(o.leadOwner === undefined ? {} : { leadOwner: o.leadOwner }) });
 
-	/** The posts stay in the outbox while the orchestrator has a run, so its next turn gets all of them together. */
+	const dueOwner = async (harness: Harness, chiefId: string): Promise<string | undefined> => {
+		const box = await harness.snapshot(WakeOutbox, BACKGROUND_CONTEXT);
+		const entries = Object.values(box?.entries ?? {}).sort((a, b) => a.at - b.at);
+		const owners = [...new Set(entries.filter((e) => e.group !== undefined || o.now() >= e.at + JOIN_MS).map((e) => ownerOf(e, chiefId)))];
+		for (const ownerId of owners) {
+			if (o.allowRoot === undefined || (await o.allowRoot(ownerId))) return ownerId;
+		}
+		return undefined;
+	};
+
+	/** The posts stay in the outbox while the owner orchestrator has a run, so its next turn gets all of them together. */
 	const drain = async () => {
-		const { harness, orchestratorId } = target!;
-		const orchestrator = (await harness.conversation(Number(orchestratorId) as ConversationId, BACKGROUND_CONTEXT))!;
+		const { harness, orchestratorId: chiefId } = target!;
 		for (;;) {
-			await orchestrator.waitForIdle(BACKGROUND_CONTEXT);
-			if (o.allowRoot !== undefined && !(await o.allowRoot())) return;
-			const group = await harness.commit((tx) => freeze(tx, o.now()), BACKGROUND_CONTEXT);
-			if (group === undefined) return;
-			await admitHostInput(harness, orchestratorId, group.input, `board:${group.id}`);
+			const ownerId = await dueOwner(harness, chiefId);
+			if (ownerId === undefined) return;
+			const conv = await harness.conversation(Number(ownerId) as ConversationId, BACKGROUND_CONTEXT);
+			await conv?.waitForIdle(BACKGROUND_CONTEXT);
+			if (o.allowRoot !== undefined && !(await o.allowRoot(ownerId))) continue;
+			const group = await harness.commit((tx) => freeze(tx, o.now(), chiefId, ownerId), BACKGROUND_CONTEXT);
+			if (group === undefined) continue;
+			await admitHostInput(harness, group.ownerId, group.input, `board:${group.id}`);
 			await harness.commit(async (tx) => {
 				const box = await tx.doc(WakeOutbox);
 				for (const id of group.members) delete box.entries[id];
@@ -119,7 +134,7 @@ export function boardWake(o: WakeOptions & Omit<LeadSteerDeps, "orchestrator"> &
 			const entries = await harness.commit(async (tx) => {
 				const box = await tx.doc(WakeOutbox);
 				for (const [id, entry] of Object.entries(box.entries)) if (!entry.notify.includes(ORCHESTRATOR_ADDRESS)) delete box.entries[id];
-				return Object.values(box.entries).map(({ id, at, group }) => ({ id, at, group }) as WakeEntry);
+				return Object.values(box.entries).map(({ id, at, group, orchestratorId }) => ({ id, at, group, ...(orchestratorId === undefined ? {} : { orchestratorId }) }) as WakeEntry);
 			}, BACKGROUND_CONTEXT);
 			for (const entry of entries) later(entry);
 			await steers.start(harness);

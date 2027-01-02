@@ -9,9 +9,12 @@ export type MemberDeps = SeatDeps & {
 
 export type Member = { name: string; address: string; state?: "running" | "not running"; you?: true };
 
-/** The orchestrator, then each team lead. `open` makes the seat, and so the address, of a lead that has none. No task text. */
+const ownerOfLead = (d: MemberDeps, childId: string) => d.leadOwner?.(childId) ?? String(d.orchestratorId);
+
+/** The orchestrator, then each team lead of the caller's board family. `open` makes the seat, and so the address, of a lead that has none. No task text. */
 export async function membersOf(d: MemberDeps, callerId: string, open: (childId: string) => Promise<unknown>): Promise<Member[]> {
-	const leads = d.leads();
+	const callerOwner = ownerOfLead(d, callerId);
+	const leads = d.leads().filter((lead) => ownerOfLead(d, lead.childId) === callerOwner);
 	let addresses = await leadAddresses(d.harness);
 	const seated = new Set(addresses.values());
 	const unseated = leads.filter((lead) => !seated.has(lead.childId));

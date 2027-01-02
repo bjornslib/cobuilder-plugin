@@ -6,7 +6,7 @@ import { answersIn, entriesOf, newestOf, type OrchestratorAnswer } from "../tele
 import { ASK_REASON, type AskDeps, entrySource, isEscalation, openAsk } from "./open_ask.ts";
 
 /** Every entry up to `cursor` is scanned. No entry up to `since`, the newest one at the first start of the watch, opens an item. */
-const WatchCursor = defineDoc<{ cursor: number; since?: number }>({
+const WatchCursor = defineDoc<{ cursor: number; since?: number; cursors?: Record<string, { cursor: number; since?: number }> }>({
 	kind: "priority.escalation_watch",
 	version: 1,
 	scope: "session",
@@ -33,17 +33,22 @@ export type EscalationWatch = {
 	scan(): Promise<void>;
 };
 
-/** `conversation` is that of the orchestrator. */
-export type EscalationWatchDeps = AskDeps & { conversation: Conversation; leadOwner?(childId: string): string | undefined };
+/** `conversation` is that of the chief orchestrator; `conversations` lists every open orchestrator conversation to scan. */
+export type EscalationWatchDeps = AskDeps & {
+	conversation: Conversation;
+	conversations?(): Promise<Conversation[]>;
+	leadOwner?(childId: string): string | undefined;
+};
 
-function ask(answer: OrchestratorAnswer, d: EscalationWatchDeps) {
+function ask(answer: OrchestratorAnswer, d: EscalationWatchDeps, conv: Conversation) {
 	const childId = leadOfInput(answer.input, d.state().teamLeads);
-	const orchestratorId = childId === undefined ? String(d.conversation.id) : (d.leadOwner?.(childId) ?? String(d.conversation.id));
+	const orchestratorId = childId === undefined ? String(conv.id) : (d.leadOwner?.(childId) ?? String(conv.id));
+	const source = conv.id === d.conversation.id ? entrySource(answer.key) : `entry:${conv.id}:${answer.key}`;
 	return openAsk({
 		kind: "question",
 		...(childId === undefined ? {} : { childId }),
 		orchestratorId,
-		source: entrySource(answer.key),
+		source,
 		text: answer.text,
 		reason: ASK_REASON,
 		inReply: true,
@@ -51,16 +56,52 @@ function ask(answer: OrchestratorAnswer, d: EscalationWatchDeps) {
 	}, d);
 }
 
+function saveWatchCursor(harness: Harness, rootKey: string, key: string, cursor: number, since?: number): Promise<void> {
+	return harness.commit(async (tx) => {
+		const doc = await tx.doc(WatchCursor);
+		doc.cursors ??= {};
+		doc.cursors[key] = { cursor, ...(since === undefined ? {} : { since }) };
+		if (key === rootKey) {
+			doc.cursor = cursor;
+			if (since !== undefined) doc.since = since;
+		}
+	}, BACKGROUND_CONTEXT);
+}
+
+async function scanConversation(
+	d: EscalationWatchDeps,
+	conv: Conversation,
+	cursors: Map<string, number>,
+	seen: Map<string, number>,
+	rootKey: string,
+	rootSince: number,
+): Promise<void> {
+	const key = String(conv.id);
+	const newest = await newestOf(conv);
+	if (newest === seen.get(key)) return;
+	const cursor = cursors.get(key) ?? 0;
+	const { answers, resume } = answersIn(await entriesOf(conv, cursor + 1));
+	for (const answer of answers) if (isEscalation(answer.text)) await ask(answer, d, conv);
+	seen.set(key, newest);
+	// The turn of the last input is read again, because a later answer of it needs its input.
+	if (resume - 1 <= cursor) return;
+	cursors.set(key, resume - 1);
+	await saveWatchCursor(d.harness, rootKey, key, resume - 1, key === rootKey ? rootSince : undefined);
+}
+
 /**
- * Scan after each commit, from a saved cursor. A store with no cursor starts at its newest entry, so old answers open nothing.
+ * Scan after each commit, from a saved cursor per orchestrator conversation. A store with no cursor starts at its newest root entry, so old answers open nothing.
  * An answer that an earlier host committed and did not scan opens its item in the first pass.
  */
 export async function startEscalationWatch(d: EscalationWatchDeps): Promise<EscalationWatch> {
 	const stored = await d.harness.snapshot(WatchCursor, BACKGROUND_CONTEXT);
-	const save = (next: { cursor: number; since?: number }) => d.harness.commit(async (tx) => void Object.assign(await tx.doc(WatchCursor), next), BACKGROUND_CONTEXT);
-	let cursor = stored?.cursor ?? (await newestOf(d.conversation));
-	if (stored === undefined) await save({ cursor, since: cursor });
-	let seen = -1;
+	const rootKey = String(d.conversation.id);
+	const rootCursor = stored?.cursors?.[rootKey]?.cursor ?? stored?.cursor ?? (await newestOf(d.conversation));
+	const rootSince = stored?.cursors?.[rootKey]?.since ?? stored?.since ?? rootCursor;
+	if (stored === undefined) await saveWatchCursor(d.harness, rootKey, rootKey, rootCursor, rootSince);
+	const cursors = new Map<string, number>(Object.entries(stored?.cursors ?? {}).map(([k, v]) => [k, v.cursor]));
+	if (!cursors.has(rootKey)) cursors.set(rootKey, rootCursor);
+	const seen = new Map<string, number>();
 	let open = true;
 	let scheduled = false;
 	let queue = Promise.resolve();
@@ -68,15 +109,11 @@ export async function startEscalationWatch(d: EscalationWatchDeps): Promise<Esca
 	async function pass(): Promise<void> {
 		scheduled = false;
 		if (!open) return;
-		const newest = await newestOf(d.conversation);
-		if (newest === seen) return;
-		const { answers, resume } = answersIn(await entriesOf(d.conversation, cursor + 1));
-		for (const answer of answers) if (isEscalation(answer.text)) await ask(answer, d);
-		seen = newest;
-		// The turn of the last input is read again, because a later answer of it needs its input.
-		if (resume - 1 <= cursor) return;
-		cursor = resume - 1;
-		await save({ cursor });
+		const convs = d.conversations ? await d.conversations() : [d.conversation];
+		for (const conv of convs) {
+			if (!open) return;
+			await scanConversation(d, conv, cursors, seen, rootKey, rootSince);
+		}
 	}
 
 	function scan(): Promise<void> {

@@ -8,6 +8,7 @@ import { endTeamLead } from "../attention_notification/process_exit.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { guardGoalExecution, handleCostTargetPress } from "../cost_target/stop_at_target.ts";
 import { pressHeldStart } from "../goal_delivery/held_start.ts";
+import { ownerOf } from "../orchestrator_registry/orchestrator_records.ts";
 import { pressHeldPost } from "../orchestrator_board/press_held_post.ts";
 import { PRESS_RULE_ID } from "../steer_delivery/authorization_record.ts";
 import { type SteerDeps, steerTeamLead } from "../steer_delivery/steer_team_lead_tool.ts";
@@ -48,8 +49,8 @@ async function pressCostTarget(host: OversightHost, actionHash: string, decision
 	return "error";
 }
 
-async function allowAllowed(host: OversightHost, childId: string | undefined, onRefused?: (reason: string) => void): Promise<boolean> {
-	const goal = childId !== undefined ? { childId } : { orchestratorId: "root" };
+async function allowAllowed(host: OversightHost, childId: string | undefined, onRefused?: (reason: string) => void, itemOrchestratorId?: string): Promise<boolean> {
+	const goal = childId !== undefined ? { childId } : { orchestratorId: itemOrchestratorId ?? "root" };
 	if (await guardGoalExecution(host, goal)) return true;
 	onRefused?.("Goal reached its cost target.");
 	return false;
@@ -61,12 +62,12 @@ export async function pressItem(host: OversightHost, actionHash: string, decisio
 	if (item.kind === "cost-target") return pressCostTarget(host, actionHash, decision, onRefused, newUsd);
 	if (decision === "raise" || decision === "stop") return "unknown";
 	if (item.kind === "grant") {
-		if (decision === "allow" && !(await allowAllowed(host, item.childId, onRefused))) return "error";
+		if (decision === "allow" && !(await allowAllowed(host, item.childId, onRefused, item.orchestratorId))) return "error";
 		return pressHeldStart(host, actionHash, decision);
 	}
 	if (isAsk(item) || item.kind === "secret-push-blocked") return decision === "deny" ? dismiss(host, actionHash) : "unknown";
 	if (item.childId === undefined) {
-		if (decision === "allow" && !(await allowAllowed(host, undefined, onRefused))) return "error";
+		if (decision === "allow" && !(await allowAllowed(host, undefined, onRefused, item.orchestratorId))) return "error";
 		return pressHeldPost(host, actionHash, item.number as number, decision);
 	}
 	if (pressing.has(actionHash)) return "duplicate";
@@ -90,7 +91,7 @@ async function dismiss(host: OversightHost, actionHash: string): Promise<PressOu
 		if (ended) await endTeamLead(host, item, host.steering.now());
 		else await closeItem(host.harness, actionHash, { reason: "denied", by: "engineer", closedAt: host.steering.now(), answer: "Dismissed with no answer." });
 		const rest = ended ? ` Team lead ${item.childId} has ended, so each of its open items is closed.` : "";
-		await admitHostInput(host.harness, host.orchestratorId, `The engineer dismissed attention item #${item.number} on the web page with no answer.${rest}`, pressRequestId(actionHash, "deny"));
+		await admitHostInput(host.harness, ownerOf(item, host.orchestratorId), `The engineer dismissed attention item #${item.number} on the web page with no answer.${rest}`, pressRequestId(actionHash, "deny"));
 		return "denied";
 	} finally {
 		pressing.delete(actionHash);
@@ -123,7 +124,7 @@ async function pressSteer(host: OversightHost, actionHash: string, decision: Pre
 		decision === "allow"
 			? `The engineer allowed attention item #${item.number} on the web page. The steer ${outcome === "sent" ? "went" : "had already gone"} to team lead ${item.childId}.`
 			: `The engineer denied attention item #${item.number} on the web page. Nothing was sent to team lead ${item.childId}.`;
-	await admitHostInput(host.harness, host.orchestratorId, told, pressRequestId(actionHash, decision));
+	await admitHostInput(host.harness, ownerOf(item, host.orchestratorId), told, pressRequestId(actionHash, decision));
 	return outcome;
 }
 

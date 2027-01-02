@@ -26,7 +26,7 @@ export function teamLeadRestarter(route: Pick<TeamLeadRoute, "restart" | "runnin
 	};
 }
 
-export type RestartTeamLeadDeps = { restart(childId: string): Promise<RestartOutcome>; known(childId: string): boolean; allow?(childId: string): Promise<boolean> };
+export type RestartTeamLeadDeps = { restart(childId: string): Promise<RestartOutcome>; known(childId: string, orchestratorId?: string): boolean; allow?(childId: string): Promise<boolean> };
 
 const RESULT: Record<RestartOutcome, (childId: string) => string> = {
 	running: (childId) => `Team lead ${childId} already runs. Nothing was started.`,
@@ -41,8 +41,9 @@ export function restartTeamLeadTool(d: RestartTeamLeadDeps) {
 		parameters: obj({ childId: str() }),
 		// A call that a host restart cut off is not run again: it starts a process.
 		replay: "unsafe",
-		execute: async (args) => {
-			if (!d.known(args.childId)) throw new Error(`Unknown team lead ${escapeData(args.childId)}`);
+		execute: async (args, api) => {
+			const callerId = api?.conversationId === undefined ? undefined : String(api.conversationId);
+			if (!d.known(args.childId, callerId)) throw new Error(`Unknown team lead ${escapeData(args.childId)}`);
 			if (d.allow !== undefined && !(await d.allow(args.childId))) {
 				return { output: [{ type: "text" as const, text: `Team lead ${args.childId} was not restarted because the goal reached its cost target.` }], details: REFUSED_DETAILS, control: { terminate: true } };
 			}

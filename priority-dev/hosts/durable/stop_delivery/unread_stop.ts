@@ -13,11 +13,16 @@ export const causeOf = (error: unknown) => (error instanceof Error ? error.messa
 export type UnreadStopDeps = {
 	harness: Harness;
 	orchestratorId: string;
+	leadOwner?(childId: string): string | undefined;
 	memory: Memory;
 	waiting: Pick<ReturnType<typeof waitingState>, "begin" | "settle">;
 	now(): number;
 	redact(text: string): string;
 };
+
+/** Resolve the owning orchestrator conversation id for `childId`. */
+export const leadOrchestratorId = (d: Pick<UnreadStopDeps, "orchestratorId" | "leadOwner" | "memory">, childId: string): string =>
+	d.leadOwner?.(childId) ?? d.memory.started.get(childId)?.orchestratorId ?? d.orchestratorId;
 
 /** The goal and the check of the job of a team lead, as the orchestrator may see them. A check of another stop than `leafId` counts as not run. */
 export function jobOf({ memory, redact }: Pick<UnreadStopDeps, "memory" | "redact">, childId: string, leafId: string): JobRows {
@@ -52,5 +57,5 @@ export async function deliverUnreadStop(d: UnreadStopDeps, stop: UnreadStop): Pr
 	if (d.memory.refs.has(stop.childId)) {
 		await keepMissingStop(d.harness, stop.childId, leafId, { text: "(The session of this stop could not be read.)", time: d.now(), cause: d.redact(stop.cause) });
 	}
-	await admitHostInput(d.harness, d.orchestratorId, quoteUnreadSession(stop.childId, d.redact(stop.cause), jobOf(d, stop.childId, leafId)), unreadRequestId(stop.childId, leafId));
+	await admitHostInput(d.harness, leadOrchestratorId(d, stop.childId), quoteUnreadSession(stop.childId, d.redact(stop.cause), jobOf(d, stop.childId, leafId)), unreadRequestId(stop.childId, leafId));
 }

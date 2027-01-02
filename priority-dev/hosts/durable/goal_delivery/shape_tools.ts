@@ -156,7 +156,7 @@ export function startShapeTool(d: ShapeToolsDeps) {
 		execute: async (args, api, context) => {
 			let terminate = false;
 			try {
-				if (d.allowStart !== undefined && !(await d.allowStart())) {
+				if (d.allowStart !== undefined && !(await d.allowStart(String(api.conversationId)))) {
 					terminate = true;
 					throw new Error("The goal reached its cost target, so no team lead can start.");
 				}
@@ -169,7 +169,8 @@ export function startShapeTool(d: ShapeToolsDeps) {
 				const repo = typeof args.repo === "string" && args.repo !== "" ? args.repo : undefined;
 				const planned = planLaunches(shapeFile, args.task, repo, overrides);
 				await checkAllModels(planned, d.modelCheck);
-				const baseKey = createHash("sha256").update(JSON.stringify([shapeFile.shape, args.task, repo ?? "", overrides])).digest("hex");
+				const ownerId = String(api.conversationId);
+				const baseKey = createHash("sha256").update(JSON.stringify([ownerId, shapeFile.shape, args.task, repo ?? "", overrides])).digest("hex");
 				const blocks: string[] = [];
 				for (const { roleName, instance, launch } of planned) {
 					const roleKey = `shape:${baseKey}:${roleName}:${instance}`;
@@ -177,7 +178,7 @@ export function startShapeTool(d: ShapeToolsDeps) {
 					const lead = stored !== undefined ? await d.lead(stored.childId) : await (async () => {
 						const { task, ...rest } = launch;
 						const started = await d.start(task, { conversationId: api.conversationId, context, key: roleKey }, { ...rest, name: roleName });
-						await d.harness().commit((tx) => recordStart(tx, roleKey, { childId: started.childId, task, startedAt: d.now() }), BACKGROUND_CONTEXT);
+						await d.harness().commit((tx) => recordStart(tx, roleKey, { childId: started.childId, task, startedAt: d.now(), orchestratorId: ownerId }), BACKGROUND_CONTEXT);
 						return started;
 					})();
 					blocks.push(formatLeadBlock(lead, roleName, launch.task));

@@ -21,6 +21,12 @@ export type SeatDeps = {
 	board: ReturnType<typeof createBoard>;
 	extension: Extension;
 	orchestratorId: ConversationId;
+	leadOwner?(childId: string): string | undefined;
+};
+
+const ownerAnchor = (d: SeatDeps, childId: string): ConversationId => {
+	const owner = d.leadOwner?.(childId);
+	return owner === undefined ? d.orchestratorId : (Number(owner) as ConversationId);
 };
 
 /** The seat of a team lead that the store already holds. */
@@ -35,7 +41,9 @@ export async function seatOf(d: SeatDeps, childId: string): Promise<Conversation
 	const agent = { model: SEAT_MODEL, extensions: [d.extension], instructions: SEAT_INSTRUCTIONS };
 	const { id } = await d.harness.createConversation({ ownership: { kind: "ownerless" }, agent }, BACKGROUND_CONTEXT);
 	await d.harness.commit(async (tx) => {
-		await d.board.enrol(tx, { conversationId: id, anchorConversationId: d.orchestratorId });
+		const wanted = ownerAnchor(d, childId);
+		const anchorConversationId = (await tx.conversation(wanted)) !== undefined ? wanted : d.orchestratorId;
+		await d.board.enrol(tx, { conversationId: id, anchorConversationId });
 		(await tx.doc(Seats)).seats[childId] = { conversationId: id, lastRead: {} };
 	}, BACKGROUND_CONTEXT);
 	return id;
@@ -78,7 +86,9 @@ export async function runSeatCall(harness: Harness, seat: ConversationId, reques
 export async function unreadAndMark(d: SeatDeps, childId: string, args: BoardArgs, resultText: string): Promise<number> {
 	const shown =
 		args.action === "read_thread" ? [args["thread_id"]] : (JSON.parse(resultText) as { results: { thread_id: string }[] }).results.map((row) => row.thread_id);
-	const threads = (await readSavedThreads(d.storage, d.orchestratorId, BACKGROUND_CONTEXT)).filter((thread) => shown.includes(thread.threadId) && thread.posts.length > 0);
+	const wanted = ownerAnchor(d, childId);
+	const anchor = (await d.harness.conversation(wanted, BACKGROUND_CONTEXT)) !== undefined ? wanted : d.orchestratorId;
+	const threads = (await readSavedThreads(d.storage, anchor, BACKGROUND_CONTEXT)).filter((thread) => shown.includes(thread.threadId) && thread.posts.length > 0);
 	return d.harness.commit(async (tx) => {
 		const { lastRead } = (await tx.doc(Seats)).seats[childId]!;
 		let unread = 0;

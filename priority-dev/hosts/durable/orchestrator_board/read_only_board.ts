@@ -43,14 +43,25 @@ function refusal(args: { action?: string; target_agent?: string }): string | und
  * Board's extension with a `board` tool that refuses the writes of the orchestrator. It keeps Board's name, sections, tasks, and hooks,
  * so notices and catch-up work as before. Each other conversation, as a seat of a team lead, has the whole tool. `board.tool` stays the unrefused tool.
  */
+const EMPTY_THREADS = { results: [], n_returned: 0, has_more: false, next_cursor: null };
+
 export function readOnlyBoard(board: ReturnType<typeof createBoard>, isOrchestrator: (id: ConversationId) => boolean): Extension {
 	const tool = defineTool({
 		...board.tool,
 		parameters: { ...board.tool.parameters, properties: { ...board.tool.parameters.properties, ...READ_FIELDS } },
 		execute: async (args, api, context) => {
-			const why = isOrchestrator(api.conversationId) ? refusal(givenArgs(args as { action?: string; target_agent?: string })) : undefined;
+			const orch = isOrchestrator(api.conversationId);
+			const parsed = givenArgs(args as { action?: string; target_agent?: string });
+			const why = orch ? refusal(parsed) : undefined;
 			if (why !== undefined) throw new Error(why);
-			return board.tool.execute(args, api, context);
+			try {
+				return await board.tool.execute(args, api, context);
+			} catch (error) {
+				if (orch && parsed.action === "list_threads" && error instanceof Error && error.message === "Channel not found in this board") {
+					return { output: [{ type: "text" as const, text: JSON.stringify(EMPTY_THREADS) }], details: EMPTY_THREADS };
+				}
+				throw error;
+			}
 		},
 	});
 	return { ...board.extension, tools: [tool] };

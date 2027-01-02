@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { inertText } from "./inert_text.ts";
 
 /** One answer of the engineer from the web page: the content for the orchestrator, and the request id that Durable keeps once. `itemNumber` names the item that it answers. */
-export type WebAnswer = { content: string; requestId: string; itemNumber?: number };
+export type WebAnswer = { content: string; requestId: string; itemNumber?: number; childId?: string };
 
 /** The opening of a web answer in the input of the orchestrator. The page shows the text after it. */
 export const WEB_ANSWER_INTRO = "The engineer writes on the web page";
@@ -42,6 +42,6 @@ export async function webAnswer(req: Request, token: string): Promise<WebAnswer 
 	const { text, requestId, childId, itemNumber } = body as Record<string, unknown>;
 	if (!nonBlank(text) || !nonBlank(requestId)) return null;
 	if (childId !== undefined && !nonBlank(childId)) return null;
-	const named = typeof itemNumber === "number" ? { itemNumber } : {};
+	const named = { ...(typeof itemNumber === "number" ? { itemNumber } : {}), ...(childId === undefined ? {} : { childId }) };
 	return { content: webAnswerContent(text, childId), requestId: `web:${requestId}`, ...named };
 }

@@ -62,11 +62,11 @@ export async function stopReadStatesOf(harness: Harness): Promise<Record<string,
  * Tell the orchestrator of each reading that a restart cut off, after `start`. Durable keeps the first record of a request id, so each
  * later start adds nothing.
  */
-export async function reportCutOffReadings(harness: Harness, orchestratorId: string, now: () => number): Promise<void> {
+export async function reportCutOffReadings(harness: Harness, orchestratorId: string, now: () => number, leadOwner?: (childId: string) => string | undefined): Promise<void> {
 	for (const [childId, stops] of Object.entries(await stopReadStatesOf(harness))) {
 		for (const [leafId, read] of Object.entries(stops)) {
 			if (read.state !== "not read" || read.cause !== CUT_OFF) continue;
-			await noteHostRecord(harness, orchestratorId, `child.reading.cut:${childId}:${leafId}`, { text: quoteCutOffReading(childId, leafId, CUT_OFF), at: now() });
+			await noteHostRecord(harness, leadOwner?.(childId) ?? orchestratorId, `child.reading.cut:${childId}:${leafId}`, { text: quoteCutOffReading(childId, leafId, CUT_OFF), at: now() });
 		}
 	}
 }

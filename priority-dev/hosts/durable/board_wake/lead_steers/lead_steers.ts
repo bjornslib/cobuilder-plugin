@@ -40,8 +40,8 @@ export type LeadSteerDeps = {
 	now(): number;
 	/** Return false when the goal reached its budget and no board steer may be sent to `childId`. */
 	allowLead?(childId: string): Promise<boolean>;
-	/** Return false when the root goal reached its budget and no dropped-steer notice may wake the orchestrator. */
-	allowRoot?(): Promise<boolean>;
+	/** Return false when the goal reached its budget and no dropped-steer notice may wake the orchestrator. */
+	allowRoot?(orchestratorId?: string): Promise<boolean>;
 	/** Return the owning orchestrator id of `childId` when known. */
 	leadOwner?(childId: string): string | undefined;
 };
@@ -53,7 +53,7 @@ type Admit = (tx: Transaction, text: string, requestId: string) => Promise<void>
 
 export type DroppedNotices = {
 	/** Waits until the orchestrator has no run, and answers what admits one input to it inside a commit. */
-	idle(): Promise<Admit>;
+	idle(orchestratorId?: string): Promise<Admit>;
 	name(childId: string): string | undefined;
 };
 
@@ -65,13 +65,15 @@ function noticeOf(name: (childId: string) => string | undefined, steers: KeptSte
 	return `Team lead ${name(childId) ?? childId} (${childId}) does not run, so it was not told of ${news}. A steer from you starts it.`;
 }
 
+const steerOwner = (d: Pick<LeadSteerDeps, "leadOwner">, steer: KeptSteer) => steer.orchestratorId ?? d.leadOwner?.(steer.childId);
+
 /**
- * Tell the orchestrator of every dropped steer in one input. The input and the end of its steers are ONE commit, so a restart
+ * Tell the orchestrator of every dropped steer for `ownerId` in one input. The input and the end of its steers are ONE commit, so a restart
  * loses none and tells none twice. A lead that runs again meanwhile gets its steer instead.
  */
-async function tell(tx: Transaction, d: LeadSteerDeps, admit: Admit): Promise<boolean> {
+async function tell(tx: Transaction, d: LeadSteerDeps, admit: Admit, ownerId: string | undefined): Promise<boolean> {
 	const box = await tx.doc(LeadSteers);
-	const dropped = Object.entries(box.pending).filter(([, steer]) => steer.dropped);
+	const dropped = Object.entries(box.pending).filter(([, steer]) => steer.dropped && steerOwner(d, steer) === ownerId);
 	const gone = dropped.filter(([, steer]) => !d.running(steer.childId));
 	if (gone.length > 0) {
 		const leads = Map.groupBy(gone.map(([, steer]) => steer), (steer) => steer.childId);
@@ -82,32 +84,43 @@ async function tell(tx: Transaction, d: LeadSteerDeps, admit: Admit): Promise<bo
 	}
 	const back = dropped.filter(([, steer]) => d.running(steer.childId));
 	for (const [key] of back) delete box.pending[key]!.dropped;
-	return back.length > 0;
+	return back.length > 0 || Object.values(box.pending).some((steer) => steer.dropped);
 }
 
-const clearDropped = (harness: Harness) =>
+const clearDropped = (harness: Harness, d: Pick<LeadSteerDeps, "leadOwner">, ownerId: string | undefined) =>
 	harness.commit(async (tx) => {
 		const box = await tx.doc(LeadSteers);
-		for (const [key, steer] of Object.entries(box.pending)) if (steer.dropped) delete box.pending[key];
+		for (const [key, steer] of Object.entries(box.pending)) {
+			if (steer.dropped && steerOwner(d, steer) === ownerId) delete box.pending[key];
+		}
 	}, BACKGROUND_CONTEXT);
 
 /** The notices wait apart from the steers, so a busy orchestrator holds back no send. One wait is open at most. */
 function droppedNotices(d: LeadSteerDeps) {
 	let waiting = false;
-	const rootAllowed = async () => d.allowRoot === undefined || (await d.allowRoot());
+	const ownerAllowed = async (ownerId: string | undefined) => d.allowRoot === undefined || (await d.allowRoot(ownerId));
 	return {
 		async due(harness: Harness, posted: () => void): Promise<void> {
 			if (waiting) return;
 			const box = await harness.snapshot(LeadSteers, BACKGROUND_CONTEXT);
-			if (!Object.values(box?.pending ?? {}).some((steer) => steer.dropped)) return;
-			if (!(await rootAllowed())) return clearDropped(harness);
+			const first = Object.values(box?.pending ?? {}).find((steer) => steer.dropped);
+			if (first === undefined) return;
+			const ownerId = steerOwner(d, first);
+			if (!(await ownerAllowed(ownerId))) {
+				await clearDropped(harness, d, ownerId);
+				if (Object.values((await harness.snapshot(LeadSteers, BACKGROUND_CONTEXT))?.pending ?? {}).some((s) => s.dropped)) posted();
+				return;
+			}
 			waiting = true;
 			void d.orchestrator
-				.idle()
+				.idle(ownerId)
 				.then(async (admit) => {
 					waiting = false;
-					if (!(await rootAllowed())) return clearDropped(harness);
-					if (await harness.commit((tx) => tell(tx, d, admit), BACKGROUND_CONTEXT)) posted();
+					if (!(await ownerAllowed(ownerId))) {
+						await clearDropped(harness, d, ownerId);
+						return;
+					}
+					if (await harness.commit((tx) => tell(tx, d, admit, ownerId), BACKGROUND_CONTEXT)) posted();
 				})
 				.catch((error: unknown) => {
 					waiting = false;

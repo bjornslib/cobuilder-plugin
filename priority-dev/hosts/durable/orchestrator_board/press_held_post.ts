@@ -4,6 +4,7 @@ import { type AttentionItem, findAttention } from "../attention_notification/att
 import { type Closing, closeItemIn } from "../attention_notification/closed_item.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import type { PressDecision, PressOutcome } from "../engineer_channels/engineer_press.ts";
+import { ownerOf } from "../orchestrator_registry/orchestrator_records.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { HeldPosts } from "./held_post.ts";
 
@@ -29,8 +30,11 @@ export async function claimedByPress(tx: Transaction, actionHash: string, number
 	return (await tx.doc(Presses)).tasks[pressKey({ actionHash, number })] !== undefined;
 }
 
-function tell(p: Press, decision: PressDecision, told: string): Promise<void> {
-	return admitHostInput(p.host.harness, p.host.orchestratorId, told, `press:${pressKey(p)}:${decision}`);
+async function tell(p: Press, decision: PressDecision, told: string): Promise<void> {
+	const seen = await heldPost(p);
+	const item = seen === undefined ? await findAttention(p.host.harness, p.actionHash) : undefined;
+	const targetId = ownerOf(seen ?? item ?? {}, p.host.orchestratorId);
+	return admitHostInput(p.host.harness, targetId, told, `press:${pressKey(p)}:${decision}`);
 }
 
 /** Read the held post before a commit: a snapshot inside `harness.commit` can wait on the commit itself. */
@@ -62,7 +66,7 @@ async function claim(p: Press) {
 		if (taken !== undefined) return { taskId: taken as TaskId<null>, first: false };
 		if (seen === undefined || !(await stillHeld(tx, p, seen, item))) return undefined;
 		const input = { actionHash: p.actionHash, args: structuredClone(seen.args), pressedAt, ...(item === undefined ? {} : { item: structuredClone(item) as AttentionItem }) };
-		const conversationId = Number(p.host.orchestratorId) as ConversationId;
+		const conversationId = Number(ownerOf(seen ?? item ?? {}, p.host.orchestratorId)) as ConversationId;
 		const taskId = await tx.createTask(p.host.boardPress, input, { ownership: { kind: "conversation" }, conversationId, background: true });
 		presses.tasks[pressKey(p)] = taskId;
 		return { taskId, first: true };

@@ -3,6 +3,7 @@ import { obj, str } from "@earendil-works/pi-schema";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { openAttentionItems } from "../attention_notification/attention_item.ts";
 import { closeItem, type Closing } from "../attention_notification/closed_item.ts";
+import { ownerOf } from "../orchestrator_registry/orchestrator_records.ts";
 import { pushLeadWork, saveLeadWip } from "../repo_workspace/git_sync.ts";
 import { escapeData } from "../stop_delivery/team_lead_data_quote.ts";
 import type { TeamLeadRecord } from "../stop_delivery/team_lead_route.ts";
@@ -23,11 +24,13 @@ export type TakeDownResult = {
 export type TakeDownOptions = {
 	saveWip?(record: Readonly<TeamLeadRecord>): Promise<boolean> | boolean;
 	workFolder?: string;
+	orchestratorId?: string;
 };
 
 /** Dependencies for the orchestrator `take_down_team_lead` tool. */
 export type TakeDownToolDeps = {
-	takeDown(childId: string): Promise<TakeDownResult>;
+	takeDown(childId: string, orchestratorId?: string): Promise<TakeDownResult>;
+	owns?(childId: string, orchestratorId: string): boolean;
 };
 
 async function runGit(ports: ProcessPort, cwd: string, args: string[]): Promise<string | null> {
@@ -79,6 +82,9 @@ async function closeLeadAttentionItems(host: OversightHost, childId: string): Pr
 export async function takeDownTeamLead(host: OversightHost, childId: string, options: TakeDownOptions = {}): Promise<TakeDownResult> {
 	const record = await teamLeadRecord(host.harness, childId);
 	if (record === undefined) throw new Error(`Unknown team lead ${childId}`);
+	if (options.orchestratorId !== undefined && ownerOf(record, host.orchestratorId) !== options.orchestratorId) {
+		throw new Error(`Unknown team lead ${childId}`);
+	}
 	const workFolder = options.workFolder ?? host.takeDownControl?.workFolder(childId) ?? (record as TeamLeadRecord & { workFolder?: string }).workFolder;
 	host.takeDownControl?.cancelRecovery(childId) ?? host.budgetControl?.cancelRecovery(childId);
 	await host.budgetControl?.clearRecovery(childId);
@@ -120,8 +126,10 @@ export function takeDownTool(d: TakeDownToolDeps) {
 		description: "Stop a team lead cleanly without blocking restart, closing its open attention items and reporting any unmerged commits. Its session is kept for restart_team_lead.",
 		parameters: obj({ childId: str() }),
 		replay: "unsafe",
-		execute: async (args) => {
-			const result = await d.takeDown(args.childId);
+		execute: async (args, api) => {
+			const callerId = String(api.conversationId);
+			if (d.owns !== undefined && !d.owns(args.childId, callerId)) throw new Error(`Unknown team lead ${escapeData(args.childId)}`);
+			const result = await d.takeDown(args.childId, callerId);
 			return { output: [{ type: "text" as const, text: formatTakeDownResult(result) }] };
 		},
 	});

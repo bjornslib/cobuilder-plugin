@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Models } from "@earendil-works/pi-ai/models";
-import { type ConversationId, type ConversationInit, createRegistry, defineExtension, Harness, type Storage } from "@earendil-works/pi-durable";
+import { type Conversation, type ConversationId, type ConversationInit, createRegistry, defineExtension, Harness, type Storage } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { createBoard } from "@howaboua/pi-durable-board";
 import type { ProcessPort } from "../../../core/host_ports.ts";
@@ -48,7 +48,7 @@ import { figuresAtStop } from "../stop_delivery/stop_figures.ts";
 import type { LeadActivity, LeadStats, StartedProcess, TeamLeadRecord, TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import { catchUpTeamLeads } from "../team_lead_registry/missed_work.ts";
 import { checkLeadName, freeLeadName } from "../team_lead_registry/lead_names.ts";
-import { openOrchestrators, ownerOf } from "../orchestrator_registry/orchestrator_records.ts";
+import { openOrchestrators, orchestratorRecord, ownerOf } from "../orchestrator_registry/orchestrator_records.ts";
 import { admitPendingCardStarts } from "../orchestrator_start/confirm_start.ts";
 import { proposeOrchestratorTool } from "../orchestrator_start/propose_tool.ts";
 import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.ts";
@@ -260,12 +260,12 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			return false;
 		}
 	};
-	const recordGoalRepos = async (goalId: string | undefined, grant: EngineerGrant, read: ReturnType<typeof fileConfig>) => {
+	const recordGoalRepos = async (goalId: string | undefined, grant: EngineerGrant, read: ReturnType<typeof fileConfig>, orchestratorId?: string) => {
 		if (goalId === undefined || !grant.typed || grant.repos.size === 0) return;
 		const approved = [...grant.repos].filter((key) => isListedRepo(read, key));
 		if (approved.length === 0) return;
 		await currentHarness().commit(async (tx) => {
-			for (const key of approved) await recordGoalRepoGrant(tx, goalId, key);
+			for (const key of approved) await recordGoalRepoGrant(tx, goalId, key, orchestratorId);
 		}, BACKGROUND_CONTEXT);
 	};
 	// Before a secret is read, and before a grant item opens.
@@ -274,7 +274,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		if (read !== undefined && repo !== undefined) assertRepoListed(read, repo);
 	};
 	const GITHUB_TOKEN_NAMES = new Set(["GITHUB_PERSONAL_ACCESS_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"]);
-	const resolveSharedWorkFolder = async (workspace: WorkspaceMode | undefined, sharedWith: string | undefined): Promise<string | undefined> => {
+	const resolveSharedWorkFolder = async (workspace: WorkspaceMode | undefined, sharedWith: string | undefined, orchestratorId?: string): Promise<string | undefined> => {
 		const shared = workspace === "shared-one-writer" || workspace === "shared-multi-writer";
 		if (!shared && sharedWith === undefined) return undefined;
 		if (sharedWith === undefined || sharedWith.trim() === "") throw new Error(`sharedWith is required when workspace is ${workspace ?? "shared"}`);
@@ -288,6 +288,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			targetId = targetRecord?.childId;
 		}
 		if (targetId === undefined) throw new Error(`Unknown sharedWith target: ${sharedWith}`);
+		if (orchestratorId !== undefined && leadOwner(targetId) !== orchestratorId) throw new Error(`Unknown sharedWith target: ${sharedWith}`);
 		const direct = route.workFolder?.(targetId);
 		const folder = direct ?? (targetRecord ?? (await teamLeadRecord(currentHarness(), targetId)))?.workFolder;
 		if (folder === undefined || folder === "") throw new Error(`Team lead ${sharedWith} has no workFolder`);
@@ -295,10 +296,11 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	};
 	const startNamed = async (task: string, inputNames: string[] = [], { name: requested, note, goal, goalId, check, model: chosen, role, models, workspace, sharedWith, access, baseCommit: askedBaseCommit, orchestratorId, read = fileConfig() }: { name?: string; note?: string; goal?: string | undefined; goalId?: string | undefined; check?: string | undefined; model?: string; role?: string; models?: string[]; workspace?: WorkspaceMode; sharedWith?: string; access?: AccessMode; baseCommit?: string; orchestratorId?: string; read?: ReturnType<typeof readConfig> } = {}) => {
 		const { teamLead: configured, subAgent } = read?.config.models ?? {};
-		const teamLead = chosen ?? models?.[0] ?? configured;
+		const coTeamLead = orchestratorId !== undefined && orchestratorId !== String(rootId) ? (await orchestratorRecord(currentHarness(), orchestratorId))?.teamLeadModel : undefined;
+		const teamLead = chosen ?? models?.[0] ?? coTeamLead ?? configured;
 		checkLeadName(requested);
 		assertTaskListed(task, read);
-		const sharedWorkFolder = await resolveSharedWorkFolder(workspace, sharedWith);
+		const sharedWorkFolder = await resolveSharedWorkFolder(workspace, sharedWith, orchestratorId);
 		const isReadOnly = access === "read" || workspace === "shared-one-writer";
 		const rawNames = [...new Set([...secretNames(task), ...inputNames])];
 		const names = isReadOnly ? rawNames.filter((name) => !GITHUB_TOKEN_NAMES.has(name)) : rawNames;
@@ -434,12 +436,12 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		ask,
 		state: memory.state,
 		policy: () => options.policy?.current(),
-		allowRoot: () => guardGoalExecution(currentHost(), { orchestratorId: "root" }),
+		allowRoot: (orchestratorId?: string) => guardGoalExecution(currentHost(), { orchestratorId: orchestratorId ?? "root" }),
 		allowLead: (childId) => guardGoalExecution(currentHost(), { childId }),
 	});
 	// Each post goes through this one `board` tool, so no post misses the outbox.
 	const board = { ...plainBoard, tool: wake.tool(plainBoard.tool) };
-	const threads = leadThreads({ board: plainBoard, name: (childId) => memory.names.get(childId), redact });
+	const threads = leadThreads({ board: plainBoard, name: (childId) => memory.names.get(childId), owner: leadOwner, redact });
 	const tools = oversightTools({
 		board,
 		...(options.policy === undefined ? {} : { policy: options.policy }),
@@ -452,10 +454,13 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 					if (cause !== null) throw new Error(cause);
 				}
 			}
+			const ownerId = String(turn.conversationId);
 			const read = fileConfig();
 			const repoAccess = read?.config.repoAccess ?? new Map<string, string[]>();
 			const grant = await engineerGrant(currentHarness(), turn.conversationId, turn.context, repoAccess);
-			const leads = [...memory.started.keys()].map((childId) => ({ childId, goal: memory.goals.get(childId), goalId: memory.goalIds.get(childId), check: memory.checks.get(childId)?.command }));
+			const leads = [...memory.started.keys()]
+				.filter((childId) => leadOwner(childId) === ownerId)
+				.map((childId) => ({ childId, goal: memory.goals.get(childId), goalId: memory.goalIds.get(childId), check: memory.checks.get(childId)?.command }));
 			const job = await goalOfTurn(currentHarness(), turn.conversationId, turn.context, leads);
 			const goalId = await activeGoalId(currentHarness(), turn.conversationId, turn.context, leads);
 			const taskRepo = repoOf(task);
@@ -465,24 +470,25 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 				if (paramRepo !== undefined) assertRepoListed(read, paramRepo);
 			}
 			const askedRepo = paramRepo ?? taskRepo;
-			const goalRepos = goalId !== undefined && askedRepo !== undefined && (await goalHasRepoGrant(currentHarness(), goalId, repoKey(askedRepo))) ? new Set([repoKey(askedRepo)]) : undefined;
+			const goalRepos = goalId !== undefined && askedRepo !== undefined && (await goalHasRepoGrant(currentHarness(), goalId, repoKey(askedRepo), ownerId)) ? new Set([repoKey(askedRepo)]) : undefined;
 			const plan = repoStart({ task, repo: asked.repo, grant, goalRepos, repoAccess, vault: options.secrets !== undefined, access: asked.access });
-			await resolveSharedWorkFolder(asked.workspace, asked.sharedWith);
+			await resolveSharedWorkFolder(asked.workspace, asked.sharedWith, ownerId);
 			if (plan.lacks !== undefined) {
 				assertTaskListed(plan.task, read);
-				if (plan.lacks.repo === null) await recordGoalRepos(goalId, grant, read);
+				if (plan.lacks.repo === null) await recordGoalRepos(goalId, grant, read, ownerId);
 				return hold({ ...plan, job, lacks: plan.lacks }, grant, turn, asked, goalId);
 			}
-			const lead = await startNamed(plan.task, plan.secrets, { ...asked, note: plan.note, ...job, goalId, orchestratorId: String(turn.conversationId), read });
-			await recordGoalRepos(goalId, grant, read);
+			const lead = await startNamed(plan.task, plan.secrets, { ...asked, note: plan.note, ...job, goalId, orchestratorId: ownerId, read });
+			await recordGoalRepos(goalId, grant, read, ownerId);
 			return { ...lead, ...(plan.access === undefined ? {} : { access: plan.access }) };
 		},
 		lead: leadOf,
+		leadOwner,
 		memory,
 		ports,
 		restart: restartIfStopped,
-		takeDown: (childId) => takeDownTeamLead(currentHost(), childId),
-		allowStart: () => guardGoalExecution(currentHost(), { orchestratorId: "root" }, { abortTurn: false }),
+		takeDown: (childId, callerId) => takeDownTeamLead(currentHost(), childId, callerId === undefined ? {} : { orchestratorId: callerId }),
+		allowStart: (orchestratorId) => guardGoalExecution(currentHost(), { orchestratorId: orchestratorId ?? "root" }, { abortTurn: false }),
 		allow: (childId) => guardGoalExecution(currentHost(), { childId }, { abortTurn: false }),
 		allowRestart: (childId) => guardGoalExecution(currentHost(), { childId }, { abortTurn: false }),
 		steering: steers,
@@ -536,7 +542,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	for (const { id } of await openOrchestrators(harness, String(root.id))) {
 		orchestratorIds.add(Number(id) as ConversationId);
 	}
-	leadBoard = teamLeadBoard({ harness, storage, board, extension: boardExtension, orchestratorId: root.id, redact, budgetMs: options.boardBudgetMs, leads: () => [...memory.names].map(([childId, name]) => ({ childId, name })), running: (childId) => route.running?.(childId) === true });
+	leadBoard = teamLeadBoard({ harness, storage, board, extension: boardExtension, orchestratorId: root.id, leadOwner, redact, budgetMs: options.boardBudgetMs, leads: () => [...memory.names].map(([childId, name]) => ({ childId, name })), running: (childId) => route.running?.(childId) === true });
 	threads.bind({ harness, orchestratorId: root.id, seats: leadBoard });
 	const [opened, orchestratorId] = [harness, String(root.id)];
 	await endInterruptedCalls(harness);
@@ -546,11 +552,30 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		adopted.push(record);
 		remember(record);
 	};
-	await adoptTeamLeads(harness, route, take, (reset) => admitHostInput(currentHarness(), String(root.id), grantResetText(reset), `grant-reset:${reset.childId}`));
-	const escalations = await startEscalationWatch({ harness, conversation: root, state: memory.state, now, notifier, leadOwner });
-	await keepEarlierCuts(harness, root.id, [...memory.names.keys()]);
+	await adoptTeamLeads(harness, route, take, (reset) => admitHostInput(currentHarness(), leadOwner(reset.childId) ?? String(root.id), grantResetText(reset), `grant-reset:${reset.childId}`));
+	const convCache = new Map<string, Conversation>([[String(root.id), root]]);
+	const escalations = await startEscalationWatch({
+		harness,
+		conversation: root,
+		conversations: async () => {
+			const list = await openOrchestrators(opened, String(root.id));
+			for (const each of list) {
+				if (convCache.has(each.id)) continue;
+				const conv = await opened.conversation(Number(each.id) as ConversationId, BACKGROUND_CONTEXT);
+				if (conv !== undefined) convCache.set(each.id, conv);
+			}
+			return list.map((each) => convCache.get(each.id)).filter((c): c is Conversation => c !== undefined);
+		},
+		state: memory.state,
+		now,
+		notifier,
+		leadOwner,
+	});
+	for (const [owner, childIds] of Map.groupBy([...memory.names.keys()], (id) => leadOwner(id) ?? String(root.id))) {
+		await keepEarlierCuts(harness, Number(owner) as ConversationId, childIds);
+	}
 	// Before the catch-up: it starts readings of this run, and none of those was cut off.
-	await reportCutOffReadings(harness, String(root.id), now);
+	await reportCutOffReadings(harness, String(root.id), now, leadOwner);
 	const digests = hostDigests({ ports, route, jobsRoot: options.jobsRoot, every: options.every, refs: memory.refs, redact });
 	const recovery = providerRecovery({
 		harness: currentHarness,
@@ -560,7 +585,10 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			const { models, teamLeadFallbacks = [] } = fileConfig()?.config ?? { models: {} };
 			const perLead = childId === undefined ? undefined : await leadModels(opened, childId);
 			if (perLead !== undefined && perLead.length > 0) return [...new Set([...perLead, ...teamLeadFallbacks])];
-			return [...new Set([...(models.teamLead === undefined ? [] : [models.teamLead]), ...teamLeadFallbacks])];
+			const owner = childId === undefined ? undefined : leadOwner(childId);
+			const coLead = owner !== undefined && owner !== String(root.id) ? (await orchestratorRecord(opened, owner))?.teamLeadModel : undefined;
+			const base = coLead ?? models.teamLead;
+			return [...new Set([...(base === undefined ? [] : [base]), ...teamLeadFallbacks])];
 		},
 		turnRunning: (childId) => route.turnRunning?.(childId) === true,
 		restart: restartIfStopped,
@@ -594,7 +622,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		if (item !== null) await notifier.send(item);
 		return outcome;
 	};
-	const stops = deliverStops({ harness: opened, orchestratorId, route, ports, session: codingHarness.session, digests, memory, waiting, recovery, post: threads.postStop, now, redact, observe, allow: (childId) => guardGoalExecution(currentHost(), { childId }), saveWip: (childId) => saveLeadWip(route.workFolder?.(childId), childId), pushWork: (childId) => pushAndNotify(childId) });
+	const stops = deliverStops({ harness: opened, orchestratorId, leadOwner, route, ports, session: codingHarness.session, digests, memory, waiting, recovery, post: threads.postStop, now, redact, observe, allow: (childId) => guardGoalExecution(currentHost(), { childId }), saveWip: (childId) => saveLeadWip(route.workFolder?.(childId), childId), pushWork: (childId) => pushAndNotify(childId) });
 	const stopRead = figuresAtStop(route, memory.figures, stops.stop, async (childId, cost) => {
 		await recordLeadMaxCost(opened, childId, cost);
 		await guardGoalExecution(currentHost(), { childId });
@@ -665,7 +693,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 					},
 					BACKGROUND_CONTEXT,
 				);
-				await opened.commit((tx) => board.enrol(tx, { conversationId: conv.id, anchorConversationId: root.id }), BACKGROUND_CONTEXT);
+				convCache.set(String(conv.id), conv);
 				orchestratorIds.add(conv.id);
 				return String(conv.id);
 			},
@@ -686,6 +714,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		await catchUpTeamLeads({
 			harness: opened,
 			orchestratorId,
+			leadOwner,
 			ports,
 			session: codingHarness.session,
 			leads: adopted,
@@ -704,13 +733,12 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		for (const each of await openOrchestrators(harness, String(root.id))) {
 			if (each.id === String(root.id)) continue;
 			orchestratorIds.add(Number(each.id) as ConversationId);
-			await harness.commit((tx) => board.enrol(tx, { conversationId: Number(each.id) as ConversationId, anchorConversationId: root.id }), BACKGROUND_CONTEXT);
 		}
 		harness.resume();
 		await admitPendingCardStarts(harness, String(root.id));
 		// Before a press can come: a start that this settles must not be one of this run.
 		await settleHeldStarts({ harness, storage, orchestratorId: String(root.id) }, now);
-		await reportInterruptedCalls(harness, String(root.id), redact);
+		await reportInterruptedCalls(harness, String(root.id), redact, leadOwner);
 	}
 	await threads.postOwed();
 	await wake.start(harness, String(root.id));

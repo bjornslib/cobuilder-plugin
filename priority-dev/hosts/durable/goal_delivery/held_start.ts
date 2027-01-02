@@ -7,6 +7,7 @@ import { type AttentionItem, findAttention, openGrantItem, setAttentionReason } 
 import { type Closing, closeItemIn } from "../attention_notification/closed_item.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import type { PressDecision, PressOutcome } from "../engineer_channels/engineer_press.ts";
+import { ownerOf } from "../orchestrator_registry/orchestrator_records.ts";
 import { type RepoRef, repoKey } from "../repo_workspace/repo_goal.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import type { AccessMode, WorkspaceMode } from "./launch_spec.ts";
@@ -97,8 +98,10 @@ export async function holdStart(harness: Harness, { start, named, from, now }: H
 }
 
 /** One input to the orchestrator about a held start. Its request id keeps it to once. */
-function tell(host: GrantHost, held: HeldStart, what: string, text: string): Promise<void> {
-	return admitHostInput(host.harness, host.orchestratorId, text, `press:grant:${held.actionHash}#${held.number}:${what}`);
+async function tell(host: GrantHost, held: HeldStart, what: string, text: string): Promise<void> {
+	const owner = ownerOf(held, host.orchestratorId);
+	const targetId = owner !== host.orchestratorId && (await host.harness.conversation(Number(owner) as ConversationId, BACKGROUND_CONTEXT)) === undefined ? host.orchestratorId : owner;
+	return admitHostInput(host.harness, targetId, text, `press:grant:${held.actionHash}#${held.number}:${what}`);
 }
 
 /** Take the held start for one press: "starting" for Allow, "denied" and no item for Deny. Undefined: this press took it. */
@@ -122,8 +125,9 @@ async function close(host: GrantHost, seen: HeldStart, childId: string): Promise
 		const doc = await tx.doc(HeldStarts, seen.actionHash, seen);
 		doc.state = "started";
 		doc.childId = childId;
+		const owner = ownerOf(seen, host.orchestratorId);
 		await recordStart(tx, seen.callKey, { childId, task: seen.task, startedAt: Date.now(), ...(seen.orchestratorId === undefined ? {} : { orchestratorId: seen.orchestratorId }) });
-		if (seen.repo !== null && seen.goalId !== undefined) await recordGoalRepoGrant(tx, seen.goalId, repoKey(seen.repo));
+		if (seen.repo !== null && seen.goalId !== undefined) await recordGoalRepoGrant(tx, seen.goalId, repoKey(seen.repo), owner);
 		await closeItemIn(tx, seen.actionHash, item, closing);
 	}, BACKGROUND_CONTEXT);
 }

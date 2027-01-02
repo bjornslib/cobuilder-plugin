@@ -27,9 +27,13 @@ export type CatchUpDeps = {
 	records(): AuthorizationRecord[];
 	/** The stop path of the host: it reads the stop and gives it to the orchestrator. */
 	stop(stopped: { childId: string; leafId: string }): Promise<void>;
+	/** Return the owning orchestrator id of `childId` when known. */
+	leadOwner?(childId: string): string | undefined;
 	now(): number;
 	redact(text: string): string;
 };
+
+const ownerOfLead = (d: Pick<CatchUpDeps, "orchestratorId" | "leadOwner">, childId: string) => d.leadOwner?.(childId) ?? d.orchestratorId;
 
 /** The sent steers that no user message of the session holds. A record with no steer id is older than this check. */
 export function lostSteers(session: SessionReader, text: string, records: readonly AuthorizationRecord[]): AuthorizationRecord[] {
@@ -40,16 +44,17 @@ export function lostSteers(session: SessionReader, text: string, records: readon
 async function reportLostSteers(d: CatchUpDeps, childId: string, text: string): Promise<void> {
 	const after = d.savedStops[childId]?.at ?? 0;
 	const sent = d.records().filter((record) => record.childId === childId && record.sentAt !== null && record.sentAt > after);
+	const targetId = ownerOfLead(d, childId);
 	for (const record of lostSteers(d.session, text, sent)) {
 		const report = `A steer to team lead ${childId} is lost: its session holds no message with it, so the team lead may not have got it. The host sent nothing again. If it is still needed, send it again. The steer was:\n${d.redact(record.text ?? "(its text was not kept)")}`;
-		await admitHostInput(d.harness, d.orchestratorId, report, `restore-steer:${record.actionHash}`);
+		await admitHostInput(d.harness, targetId, report, `restore-steer:${record.actionHash}`);
 		await markLost(d.harness, record, d.now());
 	}
 }
 
 /** Deliver the stop at `leafId`, unless the orchestrator already has its input, as a read stop or as an unread one. */
 async function deliverMissedStop(d: CatchUpDeps, childId: string, sessionId: string, leafId: string): Promise<void> {
-	const orchestrator = Number(d.orchestratorId) as ConversationId;
+	const orchestrator = Number(ownerOfLead(d, childId)) as ConversationId;
 	const known = await d.harness.commit(async (tx) => (await tx.submissionByRequest(orchestrator, `stop:${sessionId}:${leafId}`)) ?? (await tx.submissionByRequest(orchestrator, unreadRequestId(childId, leafId))), BACKGROUND_CONTEXT);
 	if (known === undefined) await d.stop({ childId, leafId });
 }
@@ -77,7 +82,7 @@ async function readLead(d: CatchUpDeps, { childId, sessionFile }: TeamLeadRecord
 		// A lead that never started has no file yet, and no saved stop.
 		if (savedLeaf === undefined && cause.includes("No such file or directory")) return undefined;
 		const report = `The session file of team lead ${childId} could not be read after the host started, so the host cannot tell what it missed: ${d.redact(cause)}`;
-		await admitHostInput(d.harness, d.orchestratorId, report, `restore-unread:${childId}:${savedLeaf ?? ""}`);
+		await admitHostInput(d.harness, ownerOfLead(d, childId), report, `restore-unread:${childId}:${savedLeaf ?? ""}`);
 		return undefined;
 	}
 }
@@ -96,7 +101,7 @@ async function catchUpLead(d: CatchUpDeps, lead: TeamLeadRecord): Promise<void> 
 	if (state === "settled" && !(await newestStopWasUnread(d, childId, text))) await deliverMissedStop(d, childId, sessionId, d.session.newestLeafId(text)!);
 	if (state === "cut off" && lead.noRestart === undefined) {
 		const report = `Team lead ${childId} was cut off in a run: the host stopped before the run ended. It does not go on by itself. Steer it if its work is still needed.`;
-		await admitHostInput(d.harness, d.orchestratorId, report, `restore:${childId}:${messageId}`);
+		await admitHostInput(d.harness, ownerOfLead(d, childId), report, `restore:${childId}:${messageId}`);
 	}
 }
 

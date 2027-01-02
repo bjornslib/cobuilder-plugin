@@ -30,6 +30,11 @@ export const OrchestratorRecords = defineDoc<{ orchestrators: Record<string, Orc
 	checkpointWhen: () => false,
 });
 
+/** Return the stored orchestrator record for `orchestratorId`, or undefined when absent. */
+export async function orchestratorRecord(harness: Harness, orchestratorId: string): Promise<OrchestratorRecord | undefined> {
+	return (await harness.snapshot(OrchestratorRecords, BACKGROUND_CONTEXT))?.orchestrators[orchestratorId];
+}
+
 /** Return the owning orchestrator id of a record, defaulting absent or undefined owners to `chiefId`. */
 export function ownerOf(record: Owned, chiefId: string): string {
 	return record.orchestratorId ?? chiefId;

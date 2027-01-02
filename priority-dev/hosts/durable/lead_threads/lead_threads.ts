@@ -22,6 +22,7 @@ const PART_CODE_POINTS = BOARD_POST_BYTES / 4;
 export type LeadThreadDeps = {
 	board: Pick<ReturnType<typeof createBoard>, "ensureThread" | "post">;
 	name(childId: string): string | undefined;
+	owner?(childId: string): string | undefined;
 	redact(text: string): string;
 };
 
@@ -50,11 +51,18 @@ const partsOf = (text: string): string[] => (Buffer.byteLength(text) <= BOARD_PO
  * Make the thread, and take the orchestrator out of its subscribers: it gets each stop as its input, so no post must reach it as a
  * notice too. A post that names it still does.
  */
+const ownerConvId = async (d: LeadThreadDeps, host: LeadThreadHost, childId: string): Promise<ConversationId> => {
+	const owner = d.owner?.(childId);
+	if (owner === undefined) return host.orchestratorId;
+	const target = Number(owner) as ConversationId;
+	return (await host.harness.conversation(target, BACKGROUND_CONTEXT)) !== undefined ? target : host.orchestratorId;
+};
+
 async function makeThread(d: LeadThreadDeps, host: LeadThreadHost, childId: string) {
 	const name = d.name(childId);
 	if (name === undefined) throw new Error(`Unknown team lead ${childId}`);
 	const seat = await host.seats.open(childId);
-	const thread = { conversationId: host.orchestratorId, key: `lead:${childId}`, channel: LEAD_CHANNEL, text: `Lead thread of ${d.redact(name)}.` };
+	const thread = { conversationId: await ownerConvId(d, host, childId), key: `lead:${childId}`, channel: LEAD_CHANNEL, text: `Lead thread of ${d.redact(name)}.` };
 	const { threadId } = await host.harness.commit(async (tx) => {
 		const made = await d.board.ensureThread(tx, thread);
 		await keepThread(tx, childId, made.threadId);
@@ -88,8 +96,8 @@ export function leadThreads(d: LeadThreadDeps) {
 	};
 	const post = async (childId: string, { author, text, key, mark }: Post): Promise<{ threadId: string }> => {
 		const { threadId, seat } = await open(childId);
-		const { harness, orchestratorId } = bound();
-		const conversationId = author === "team lead" ? seat : orchestratorId;
+		const { harness } = bound();
+		const conversationId = author === "team lead" ? seat : await ownerConvId(d, bound(), childId);
 		const parts = partsOf(d.redact(text).toWellFormed());
 		await harness.commit(async (tx) => {
 			for (const [at, part] of parts.entries()) {
